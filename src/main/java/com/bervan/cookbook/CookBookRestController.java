@@ -409,8 +409,14 @@ public class CookBookRestController {
         List<String> ingredients = (List<String>) req.getOrDefault("ingredients", Collections.emptyList());
         int minCoverage = req.containsKey("minCoverage")
                 ? ((Number) req.get("minCoverage")).intValue() : 50;
+        Integer maxPrepTime = optionalInteger(req, "maxPrepTime");
+        Integer maxCookTime = optionalInteger(req, "maxCookTime");
+        Integer maxCalories = optionalInteger(req, "maxCalories");
+        Double minRating = optionalDouble(req, "minRating");
+        String requiredEquipment = (String) req.get("requiredEquipment");
 
-        List<RecipeMatchDto> results = matchingEngine.findMatchingRecipes(ingredients, minCoverage)
+        List<RecipeMatchDto> results = matchingEngine.findMatchingRecipes(ingredients, minCoverage,
+                        maxPrepTime, maxCookTime, maxCalories, requiredEquipment, minRating)
                 .stream().map(r -> new RecipeMatchDto(
                         r.getRecipe().getId(), r.getRecipe().getName(),
                         r.getRecipe().getAverageRating(), r.getRecipe().getRatingCount(),
@@ -421,6 +427,16 @@ public class CookBookRestController {
                 )).collect(Collectors.toList());
 
         return ResponseEntity.ok(results);
+    }
+
+    private Integer optionalInteger(Map<String, Object> values, String key) {
+        Object value = values.get(key);
+        return value instanceof Number number ? number.intValue() : null;
+    }
+
+    private Double optionalDouble(Map<String, Object> values, String key) {
+        Object value = values.get(key);
+        return value instanceof Number number ? number.doubleValue() : null;
     }
 
     record RecipeIngredientDto(UUID id, UUID ingredientId, String ingredientName,

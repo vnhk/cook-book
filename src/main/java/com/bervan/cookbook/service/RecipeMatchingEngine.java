@@ -23,6 +23,16 @@ public class RecipeMatchingEngine {
 
     public List<RecipeMatchResult> findMatchingRecipes(List<String> fridgeIngredients,
                                                         double minCoveragePercent) {
+        return findMatchingRecipes(fridgeIngredients, minCoveragePercent, null, null, null, null, null);
+    }
+
+    public List<RecipeMatchResult> findMatchingRecipes(List<String> fridgeIngredients,
+                                                        double minCoveragePercent,
+                                                        Integer maxPrepTime,
+                                                        Integer maxCookTime,
+                                                        Integer maxCalories,
+                                                        String requiredEquipment,
+                                                        Double minRating) {
         // 1. Normalize fridge ingredients
         Set<UUID> fridgeIngredientIds = new HashSet<>();
         for (String text : fridgeIngredients) {
@@ -46,6 +56,7 @@ public class RecipeMatchingEngine {
 
         for (Recipe recipe : allRecipes) {
             if (Boolean.TRUE.equals(recipe.isDeleted())) continue;
+            if (!matchesFilters(recipe, maxPrepTime, maxCookTime, maxCalories, requiredEquipment, minRating)) continue;
 
             Set<RecipeIngredient> recipeIngredients = recipe.getRecipeIngredients();
             if (recipeIngredients == null || recipeIngredients.isEmpty()) continue;
@@ -86,11 +97,25 @@ public class RecipeMatchingEngine {
         // 3. Sort: matchCount DESC -> coveragePercent DESC -> averageRating DESC
         results.sort(Comparator
                 .comparingInt(RecipeMatchResult::getMatchCount).reversed()
-                .thenComparingDouble(RecipeMatchResult::getCoveragePercent).reversed()
-                .thenComparing(r -> r.getRecipe().getAverageRating() != null
-                        ? r.getRecipe().getAverageRating() : 0.0, Comparator.reverseOrder()));
+                .thenComparing(Comparator.comparingDouble(RecipeMatchResult::getCoveragePercent).reversed())
+                .thenComparing(Comparator.comparingDouble((RecipeMatchResult r) ->
+                        r.getRecipe().getAverageRating() != null ? r.getRecipe().getAverageRating() : 0.0).reversed()));
 
         return results;
+    }
+
+    private boolean matchesFilters(Recipe recipe, Integer maxPrepTime, Integer maxCookTime,
+                                   Integer maxCalories, String requiredEquipment, Double minRating) {
+        if (maxPrepTime != null && (recipe.getPrepTime() == null || recipe.getPrepTime() > maxPrepTime)) return false;
+        if (maxCookTime != null && (recipe.getCookTime() == null || recipe.getCookTime() > maxCookTime)) return false;
+        if (maxCalories != null && (recipe.getTotalCalories() == null || recipe.getTotalCalories() > maxCalories)) return false;
+        if (minRating != null && (recipe.getAverageRating() == null || recipe.getAverageRating() < minRating)) return false;
+        if (requiredEquipment != null && !requiredEquipment.isBlank()) {
+            String requested = requiredEquipment.trim().toLowerCase(Locale.ROOT);
+            String available = recipe.getRequiredEquipment();
+            if (available == null || !available.toLowerCase(Locale.ROOT).contains(requested)) return false;
+        }
+        return true;
     }
 
     public static class RecipeMatchResult {
