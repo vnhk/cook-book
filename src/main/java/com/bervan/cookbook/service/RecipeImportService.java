@@ -45,12 +45,16 @@ public class RecipeImportService {
                 .orElseThrow(() -> new IllegalArgumentException("No scraper found with name: " + name));
     }
 
-    public ScrapedRecipeData scrapePreview(String scraperName, String html) {
+    public ScrapedRecipeData scrapePreview(String scraperName, String sourceContent) {
         RecipeScraperStrategy strategy = findStrategyByName(scraperName);
-        return strategy.scrape(html);
+        return strategy.scrape(sourceContent);
     }
 
-    public Recipe importFromScraped(ScrapedRecipeData data) {
+    public Recipe importWithStrategy(String scraperName, String sourceContent) {
+        return importFromScraped(scrapePreview(scraperName, sourceContent));
+    }
+
+    private Recipe importFromScraped(ScrapedRecipeData data) {
         Recipe recipe = new Recipe();
         recipe.setId(UUID.randomUUID());
         String rawName = data.getName() != null && data.getName().trim().length() >= 2

@@ -278,23 +278,29 @@ public class CookBookRestController {
         }).orElseGet(() -> ResponseEntity.notFound().build());
     }
 
-    @PostMapping("/recipes/import-html")
-    public ResponseEntity<RecipeDto> importHtml(@RequestBody Map<String, Object> req) {
+    @PostMapping("/recipes/import-recipe")
+    public ResponseEntity<?> importRecipe(@RequestBody Map<String, Object> req) {
         String scraperName = req != null ? (String) req.get("scraperName") : null;
         try {
-            String html = req != null ? (String) req.get("html") : null;
-            if (html == null || html.isBlank()) {
-                log.warn("Recipe HTML import rejected: empty HTML payload for scraper {}", scraperName);
-                return ResponseEntity.badRequest().build();
+            String sourceContent = req != null ? (String) req.get("content") : null;
+            if (scraperName == null || scraperName.isBlank()) {
+                return ResponseEntity.badRequest().body(Map.of("message", "Select a recipe import method."));
             }
-            log.info("Starting recipe import from HTML using scraper: {}, htmlLength: {}", scraperName, html.length());
-            ScrapedRecipeData scraped = importService.scrapePreview(scraperName, html);
-            Recipe imported = importService.importFromScraped(scraped);
-            log.info("Successfully imported recipe '{}' (id={})", imported.getName(), imported.getId());
+            if (sourceContent == null || sourceContent.isBlank()) {
+                return ResponseEntity.badRequest().body(Map.of("message", "Paste recipe content to import."));
+            }
+            log.info("Starting recipe import using scraper: {}, contentLength: {}", scraperName, sourceContent.length());
+            Recipe imported = importService.importWithStrategy(scraperName, sourceContent);
+            log.info("Successfully imported recipe '{}' (id={}) using {}", imported.getName(), imported.getId(), scraperName);
             return ResponseEntity.status(HttpStatus.CREATED).body(toRecipeDto(imported));
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(Map.of("message", e.getMessage()));
+        } catch (IllegalStateException e) {
+            return ResponseEntity.status(HttpStatus.UNPROCESSABLE_ENTITY).body(Map.of("message", e.getMessage()));
         } catch (Exception e) {
-            log.error("Failed to import recipe from HTML (scraper=" + scraperName + "): " + e.getMessage(), e);
-            return ResponseEntity.badRequest().build();
+            log.error("Failed to import recipe using scraper " + scraperName + ": " + e.getMessage(), e);
+            return ResponseEntity.status(HttpStatus.UNPROCESSABLE_ENTITY)
+                    .body(Map.of("message", "Could not import this recipe content. Check it and try again."));
         }
     }
 

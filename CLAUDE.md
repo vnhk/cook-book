@@ -55,7 +55,7 @@ Digital recipe management system. Store/organize recipes, manage ingredients wit
 - `togglePurchased(cart, itemId)`, `exportToText(cartId)` — plain text checklist
 
 #### RecipeImportService
-- Pluggable scraper strategies; `scrapePreview(scraperName, html)`, `importFromScraped(data)`
+- Dispatches source content to a pluggable strategy and persists the normalized recipe; `importFromScraped(data)` is an internal helper
 - HTML sanitization (allows images + basic formatting)
 
 #### UnitConversionEngine
