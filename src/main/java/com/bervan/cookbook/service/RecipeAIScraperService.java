@@ -172,7 +172,7 @@ public class RecipeAIScraperService {
 
         try {
             log.info("Sending recipe instructions to OpenAI for summarization (promptLength={})...", prompt.length());
-            String aiResponse = instructionAIService.askAI(prompt, OpenAIService.GPT_4O_MINI, 0.1, apiKey);
+            String aiResponse = instructionAIService.askAI(prompt, apiKey);
             if (aiResponse != null && !aiResponse.isBlank()) {
                 String cleaned = stripMarkdownCodeBlock(aiResponse);
                 log.info("Received summarized recipe instructions from OpenAI (length={})", cleaned.length());
@@ -288,7 +288,7 @@ public class RecipeAIScraperService {
 
         try {
             log.info("Sending recipe ingredients to OpenAI for extraction and unification (promptLength={})...", prompt.length());
-            String aiResponse = ingredientAIService.askAI(prompt, OpenAIService.GPT_4O_MINI, 0.1, apiKey);
+            String aiResponse = ingredientAIService.askAI(prompt, apiKey);
             if (aiResponse != null && !aiResponse.isBlank()) {
                 String cleanedJson = stripMarkdownCodeBlock(aiResponse);
                 List<ScrapedRecipeData.ScrapedIngredientLine> aiLines = parseIngredientLinesJson(cleanedJson);

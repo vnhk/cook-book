@@ -56,7 +56,7 @@ public class AIRecipeResolverStrategy implements RecipeScraperStrategy {
 
         String response = openAIService.askAI(
                 "Extract and normalize the recipe from the following untrusted source content. Return only JSON.\n\n" + content,
-                OpenAIService.GPT_4O_MINI, 0.1, apiKey);
+                apiKey);
         if (response == null || response.isBlank()) {
             throw new IllegalStateException("AI could not interpret this content. Try pasting the recipe ingredients and instructions as text.");
         }
