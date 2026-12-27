@@ -111,6 +111,25 @@ public class DietRestController {
 
     // ─── Day ─────────────────────────────────────────────────────────────────
 
+    public record Weight(LocalDate date, double kg) {}
+
+    @GetMapping("/weights")
+    public List<Weight> weights(@RequestParam LocalDate from, @RequestParam LocalDate to) {
+        return dietService.getRange(from, to).stream().filter(d -> d.getWeightKg() != null)
+                .map(d -> new Weight(d.getDate(), d.getWeightKg()))
+                .sorted(Comparator.comparing(Weight::date)).toList();
+    }
+
+    @PutMapping("/weight")
+    public ResponseEntity<Void> weigh(@RequestBody Weight weight) {
+        if (weight.date() == null || weight.kg() <= 0 || !Double.isFinite(weight.kg()))
+            return ResponseEntity.badRequest().build();
+        var day = dietService.getOrCreateDay(weight.date());
+        day.setWeightKg(weight.kg());
+        dietService.save(day);
+        return ResponseEntity.noContent().build();
+    }
+
     @GetMapping("/day")
     public ResponseEntity<DietDayDto> getDay(@RequestParam String date) {
         LocalDate d = LocalDate.parse(date);
