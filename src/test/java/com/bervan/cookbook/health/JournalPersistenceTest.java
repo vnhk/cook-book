@@ -71,13 +71,21 @@ class JournalPersistenceTest {
             "plans":[{"id":"plan","date":"2026-01-01","name":"A","days":[{"name":"Upper","items":[]}]}],
             "checks":[{"id":"2026-01-01","energy":"0","sleep":"","measurements":[{"name":"Waist","cm":"82.5"}]}],
             "goals":[{"id":"goal","direction":"Lose weight","start":"2026-01-01","base":"85","target":"75","status":"Active"}],
-            "draft":{"id":"session","name":"Upper","date":"2026-01-01","started":1,"ended":0,"deadline":90001,"kcal":"400",
+            "draft":{"id":"session","name":"Upper","date":"2026-01-01","started":1,"ended":0,"deadline":90001,"lastSetId":"set","kcal":"400",
             "items":[{"id":"movement","x":{"id":"bench","name":"Press","mode":"Weight + reps","rest":90},
             "count":3,"min":8,"max":10,"kg":50,"seconds":60,"rest":90,"group":"A","increment":2.5,"limit":"Hard",
             "sets":[{"id":"set","kg":52.5,"reps":10,"seconds":0,"effort":"RIR 2","kind":"Working"}]}]}}
             """);
         ((ObjectNode) doc.at("/plans/0/days/0")).withArray("items").add(doc.at("/draft/items/0"));
         return doc;
+    }
+
+    @Test void readingDietAndJournalDoesNotCreateAnEmptyAccount() {
+        var date = LocalDate.of(2026, 1, 1);
+        assertTrue(tx(() -> service.totals(date, date)).isEmpty());
+        assertEquals(new JournalService.Snapshot(-1, json.createObjectNode()), tx(service::read));
+        assertNull(tx(() -> db.find(HealthJournal.class, owner)));
+        assertEquals(0, patch(-1, json.createObjectNode().putNull("draft")).revision());
     }
 
     @Test void migrateOnceKeepVersionAndUseRelationalRows() throws Exception {
@@ -92,6 +100,8 @@ class JournalPersistenceTest {
         var snapshot = tx(service::read);
         assertEquals(0, snapshot.revision());
         var data = snapshot.data();
+        assertEquals("set", data.at("/draft/lastSetId").asText());
+        assertEquals(90001, data.at("/draft/deadline").asLong());
         assertEquals(52.5, data.at("/draft/items/0/sets/0/kg").asDouble());
         assertEquals("RIR 2", data.at("/draft/items/0/sets/0/effort").asText());
         assertEquals("Press", data.at("/plans/0/days/0/items/0/x/name").asText());

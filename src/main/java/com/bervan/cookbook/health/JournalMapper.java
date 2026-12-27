@@ -129,6 +129,7 @@ class JournalMapper {
         w.ended = n.path("ended").asLong();
         w.currentExercise = n.path("index").asInt();
         w.deadline = n.path("deadline").asLong();
+        w.lastSetId = n.path("lastSetId").asText("");
         w.buzz = n.path("buzz").asBoolean();
         w.autoRest = n.path("autoRest").asBoolean(true);
         w.kcal = optional(n, "kcal");
@@ -204,7 +205,8 @@ class JournalMapper {
         ObjectNode out = json.createObjectNode().put("id", w.clientId).put("name", w.name)
                 .put("planName", w.planName).put("planId", w.planId).put("date", w.date.toString())
                 .put("started", w.started).put("ended", w.ended).put("index", w.currentExercise)
-                .put("deadline", w.deadline).put("autoRest", w.autoRest).put("buzz", w.buzz)
+                .put("deadline", w.deadline).put("lastSetId", w.lastSetId)
+                .put("autoRest", w.autoRest).put("buzz", w.buzz)
                 .put("kcal", display(w.kcal)).put("notes", w.notes);
         var items = out.putArray("items");
         for (var a : w.items) {

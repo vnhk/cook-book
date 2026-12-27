@@ -32,11 +32,12 @@ public class JournalService {
         this.json = json;
     }
 
-    private HealthJournal open() {
+    private HealthJournal open(boolean create) {
         UUID owner = AuthService.getLoggedUserId();
         if (owner == null) throw new ResponseStatusException(HttpStatus.UNAUTHORIZED);
         var journal = store.lock(owner);
         if (journal == null) {
+            if (!create) return null;
             journal = new HealthJournal(owner);
             store.insert(journal);
         } else if (journal.syncRevision == null) {
@@ -52,11 +53,13 @@ public class JournalService {
     }
 
     public Map<LocalDate, Double> totals(LocalDate from, LocalDate to) {
-        return store.totals(open(), from, to);
+        var journal = open(false);
+        return journal == null ? Map.of() : store.totals(journal, from, to);
     }
 
     public Snapshot read() {
-        return snapshot(open());
+        var journal = open(false);
+        return journal == null ? new Snapshot(-1, json.createObjectNode()) : snapshot(journal);
     }
 
     private Snapshot snapshot(HealthJournal journal) {
@@ -80,7 +83,7 @@ public class JournalService {
 
     // Compatibility for previously cached app shells.
     public Snapshot replace(Snapshot input) {
-        var journal = open();
+        var journal = open(true);
         checkRevision(journal, input.revision);
         apply(journal, input.data, true);
         journal.lastOperation = null;
@@ -90,7 +93,7 @@ public class JournalService {
 
     public Receipt change(Change input) {
         require(input.operation != null, "operation");
-        var journal = open();
+        var journal = open(true);
         if (!input.operation.equals(journal.lastOperation)) {
             checkRevision(journal, input.revision);
             apply(journal, input.changes, false);

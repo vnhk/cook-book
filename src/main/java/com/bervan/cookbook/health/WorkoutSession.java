@@ -18,6 +18,7 @@ public class WorkoutSession extends JournalEntry {
     long started;
     long ended;
     long deadline;
+    String lastSetId;
     boolean autoRest;
     boolean buzz;
     int currentExercise;
