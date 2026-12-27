@@ -115,8 +115,8 @@ public class DietRestController {
 
     @GetMapping("/weights")
     public List<Weight> weights(@RequestParam LocalDate from, @RequestParam LocalDate to) {
-        return dietService.getRange(from, to).stream().filter(d -> d.getWeightKg() != null)
-                .map(d -> new Weight(d.getDate(), d.getWeightKg()))
+        return dietService.weights(from, to).stream()
+                .map(d -> new Weight(d.getDate(), d.getKg()))
                 .sorted(Comparator.comparing(Weight::date)).toList();
     }
 

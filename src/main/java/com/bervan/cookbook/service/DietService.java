@@ -6,6 +6,7 @@ import com.bervan.common.search.SearchService;
 import com.bervan.common.search.model.SearchOperation;
 import com.bervan.common.search.model.SearchResponse;
 import com.bervan.common.service.BaseService;
+import com.bervan.common.service.AuthService;
 import com.bervan.cookbook.model.DietDay;
 import com.bervan.cookbook.model.DietMeal;
 import com.bervan.cookbook.model.DietMealItem;
@@ -21,33 +22,26 @@ import java.util.UUID;
 @Service
 public class DietService extends BaseService<UUID, DietDay> {
 
+    private final DietDayRepository days;
     private final DietMealItemRepository dietMealItemRepository;
 
     public DietService(DietDayRepository repository, SearchService searchService,
                        DietMealItemRepository dietMealItemRepository) {
         super(repository, searchService);
+        this.days = repository;
         this.dietMealItemRepository = dietMealItemRepository;
     }
 
     public DietDay getOrCreateDay(LocalDate date) {
-        return findByDateAndDeletedFalse(date).orElseGet(() -> {
-            DietDay day = getDietDay(date);
-
-            int maxDaysToCheck = 30;
-            while (day.getTargetKcal() == null && maxDaysToCheck-- > 0) {
-                day = getDietDay(date.minusDays(30 - maxDaysToCheck));
-                day.setDate(date);
-            }
-
-            return save(day);
-        });
+        return findByDateAndDeletedFalse(date).orElseGet(() -> save(defaults(date)));
     }
 
-    private DietDay getDietDay(LocalDate date) {
+    DietDay defaults(LocalDate date) {
         DietDay day = new DietDay();
         day.setId(UUID.randomUUID());
         day.setDate(date);
-        findByDateAndDeletedFalse(date.minusDays(1)).ifPresent(prev -> {
+        days.findFirstByOwners_IdAndDeletedFalseAndTargetKcalIsNotNullAndDateBetweenOrderByDateDesc(
+                AuthService.getLoggedUserId(), date.minusDays(31), date.minusDays(1)).ifPresent(prev -> {
             day.setTargetKcal(prev.getTargetKcal());
             day.setEstimatedDailyKcal(prev.getEstimatedDailyKcal());
             day.setTargetProtein(prev.getTargetProtein());
@@ -171,19 +165,13 @@ public class DietService extends BaseService<UUID, DietDay> {
     }
 
     public List<DietDay> getRange(LocalDate from, LocalDate to) {
-        return findByDateBetweenAndDeletedFalseOrderByDate(from, to);
+        return days.findByOwners_IdAndDeletedFalseAndDateBetweenOrderByDateAsc(
+                AuthService.getLoggedUserId(), from, to);
     }
 
-    private List<DietDay> findByDateBetweenAndDeletedFalseOrderByDate(LocalDate from, LocalDate to) {
-        SearchRequest searchRequest = new SearchRequest();
-        SearchQueryOption searchQueryOption = new SearchQueryOption();
-        searchQueryOption.setEntityToFind(DietDay.class);
-        searchRequest.addCriterion("BY_DATE_RANGE", DietDay.class, "date", SearchOperation.GREATER_EQUAL_OPERATION, from);
-        searchRequest.addCriterion("BY_DATE_RANGE", DietDay.class, "date", SearchOperation.LESS_EQUAL_OPERATION, to);
-        SearchResponse<DietDay> search = searchService.search(searchRequest, searchQueryOption);
-        return search.getResultList();
+    public List<DietDayRepository.WeighIn> weights(LocalDate from, LocalDate to) {
+        return days.weights(AuthService.getLoggedUserId(), from, to);
     }
-
 
     public double totalKcal(DietDay day) {
         return day.getMeals().stream()

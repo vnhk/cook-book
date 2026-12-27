@@ -118,3 +118,11 @@ Route: `/cook-book/diet-dashboard`
 5. Recipe instructions sanitized to allow safe HTML + images
 6. Soft deletes on all entities; audit trail on Recipe via HistoryRecipe
 7. Multi-tenancy via `BervanOwnedBaseEntity`
+
+## Body & Health persistence
+
+The private journal uses `health.JournalService` and `JournalRepository`. Roots belong to one authenticated journal. Database UUIDs are generated internally. Device IDs are unique per account and entity type. Plans and sessions keep their own ordered children and embedded exercise snapshots. A session with ended = 0 is the draft. Finishing updates the same row. Daily weight and manual activity settings remain in DietDay.
+
+Hibernate schema update adds the health tables and nullable cursor columns. On the first journal or workout-credit request for an existing account, one transaction imports the old HealthJournal.contents and initializes syncRevision to the pre-import revision. An exception rolls back the import. Contents is retained as a frozen backup and is never the source of subsequent edits. Back up the database before deploying. Deploy the backend before the UI. Do not roll back to the old writer after migration without exporting current relational data first.
+
+GET /api/cook-book/journal assembles a snapshot. PATCH accepts a revision, operation UUID and changed roots, including explicit deletedSessions IDs. An immediate retry returns the prior receipt. A stale change receives HTTP 409. PUT remains for cached clients. SQL sums completed workout kcal per day for the current account and date range. H2 tests in JournalPersistenceTest exercise migration, ownership, retries and child lifecycle.

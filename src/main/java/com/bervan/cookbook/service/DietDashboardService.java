@@ -47,15 +47,14 @@ public class DietDashboardService {
     }
 
     public DietChartData getChartData(LocalDate from, LocalDate to, GroupBy groupBy) {
-        List<DietDay> days = dietService.getRange(from, to);
+        List<DietDay> days = new ArrayList<>(dietService.getRange(from, to));
 
-        var totals = workouts.totals();
-        List<RawDay> raw = new ArrayList<>();
-        totals.forEach((date, kcal) -> {
-            if (!date.isBefore(from) && !date.isAfter(to) && days.stream().noneMatch(d -> date.equals(d.getDate())))
-                raw.add(new RawDay(date, kcal, 0, kcal, 0, 0, null));
-        });
-        raw.addAll(days.stream()
+        var totals = workouts.totals(from, to);
+        Set<LocalDate> logged = new HashSet<>();
+        days.forEach(d -> logged.add(d.getDate()));
+        totals.keySet().stream().filter(date -> !logged.contains(date))
+                .map(dietService::defaults).forEach(days::add);
+        List<RawDay> raw = days.stream()
                 .map(day -> {
                     double activityBurned = WorkoutCredit.credit(day, totals);
                     double consumed = dietService.totalKcal(day);
@@ -65,8 +64,7 @@ public class DietDashboardService {
                     return new RawDay(day.getDate(), activityBurned, consumed, target, tdee, deficit, day.getWeightKg());
                 })
                 .sorted(Comparator.comparing(RawDay::date))
-                .toList());
-        raw.sort(Comparator.comparing(RawDay::date));
+                .toList();
         return aggregate(raw, groupBy);
     }
 
@@ -186,7 +184,7 @@ public class DietDashboardService {
                         && d.getEstimatedDailyKcal() > 0)
                 .toList();
 
-        var totals = workouts.totals();
+        var totals = workouts.totals(deficitStart, today);
         double avgDailyDeficit = recentDays.stream()
                 .mapToDouble(d -> {
                     double tdee = d.getEstimatedDailyKcal();
