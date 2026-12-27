@@ -25,6 +25,7 @@ public class DietDayDto implements BaseDTO<UUID> {
     private Integer targetFat;
     private Integer targetFiber;
     private Integer activityKcal;
+    private String activitySource;
     private Integer activityKcalPercent;
     private Double weightKg;
     private String notes;

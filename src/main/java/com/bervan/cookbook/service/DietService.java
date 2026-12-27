@@ -35,7 +35,8 @@ public class DietService extends BaseService<UUID, DietDay> {
 
             int maxDaysToCheck = 30;
             while (day.getTargetKcal() == null && maxDaysToCheck-- > 0) {
-                day = getDietDay(date.minusDays(1));
+                day = getDietDay(date.minusDays(30 - maxDaysToCheck));
+                day.setDate(date);
             }
 
             return save(day);
@@ -53,7 +54,6 @@ public class DietService extends BaseService<UUID, DietDay> {
             day.setTargetCarbs(prev.getTargetCarbs());
             day.setTargetFat(prev.getTargetFat());
             day.setTargetFiber(prev.getTargetFiber());
-            day.setActivityKcal(prev.getActivityKcal());
             day.setActivityKcalPercent(prev.getActivityKcalPercent());
             day.setAge(prev.getAge());
             day.setGender(prev.getGender());

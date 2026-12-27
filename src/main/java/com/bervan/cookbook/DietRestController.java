@@ -88,6 +88,7 @@ public class DietRestController {
         dto.setTargetFat(day.getTargetFat());
         dto.setTargetFiber(day.getTargetFiber());
         dto.setActivityKcal(day.getActivityKcal());
+        dto.setActivitySource(day.getActivitySource());
         dto.setActivityKcalPercent(day.getActivityKcalPercent());
         dto.setWeightKg(day.getWeightKg());
         dto.setNotes(day.getNotes());
@@ -128,6 +129,7 @@ public class DietRestController {
                                                 @RequestBody Map<String, Object> req) {
         LocalDate d = LocalDate.parse(date);
         DietDay day = dietService.getOrCreateDay(d);
+        if (req.containsKey("activitySource")) day.setActivitySource((String) req.get("activitySource"));
         dietService.updateDayTargets(day,
                 intVal(req, "targetKcal"),
                 intVal(req, "estimatedDailyKcal"),

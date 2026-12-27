@@ -1,6 +1,7 @@
 package com.bervan.cookbook.service;
 
 import com.bervan.cookbook.model.DietDay;
+import com.bervan.cookbook.WorkoutCredit;
 import org.springframework.stereotype.Service;
 
 import java.time.DayOfWeek;
@@ -38,19 +39,25 @@ public class DietDashboardService {
 
     private final DietService dietService;
 
-    public DietDashboardService(DietService dietService) {
+    private final WorkoutCredit workouts;
+
+    public DietDashboardService(DietService dietService, WorkoutCredit workouts) {
+        this.workouts = workouts;
         this.dietService = dietService;
     }
 
     public DietChartData getChartData(LocalDate from, LocalDate to, GroupBy groupBy) {
         List<DietDay> days = dietService.getRange(from, to);
 
-        List<RawDay> raw = days.stream()
+        var totals = workouts.totals();
+        List<RawDay> raw = new ArrayList<>();
+        totals.forEach((date, kcal) -> {
+            if (!date.isBefore(from) && !date.isAfter(to) && days.stream().noneMatch(d -> date.equals(d.getDate())))
+                raw.add(new RawDay(date, kcal, 0, kcal, 0, 0, null));
+        });
+        raw.addAll(days.stream()
                 .map(day -> {
-                    double activityBurned = 0;
-                    if (day.getActivityKcal() != null && day.getActivityKcalPercent() != null) {
-                        activityBurned = day.getActivityKcal() * day.getActivityKcalPercent() / 100.0;
-                    }
+                    double activityBurned = WorkoutCredit.credit(day, totals);
                     double consumed = dietService.totalKcal(day);
                     double tdee = day.getEstimatedDailyKcal() != null ? day.getEstimatedDailyKcal() : 0;
                     double target = (day.getTargetKcal() != null ? day.getTargetKcal() : 0) + activityBurned;
@@ -58,8 +65,8 @@ public class DietDashboardService {
                     return new RawDay(day.getDate(), activityBurned, consumed, target, tdee, deficit, day.getWeightKg());
                 })
                 .sorted(Comparator.comparing(RawDay::date))
-                .toList();
-
+                .toList());
+        raw.sort(Comparator.comparing(RawDay::date));
         return aggregate(raw, groupBy);
     }
 
@@ -179,13 +186,11 @@ public class DietDashboardService {
                         && d.getEstimatedDailyKcal() > 0)
                 .toList();
 
+        var totals = workouts.totals();
         double avgDailyDeficit = recentDays.stream()
                 .mapToDouble(d -> {
                     double tdee = d.getEstimatedDailyKcal();
-                    double act = 0;
-                    if (d.getActivityKcal() != null && d.getActivityKcalPercent() != null) {
-                        act = d.getActivityKcal() * d.getActivityKcalPercent() / 100.0;
-                    }
+                    double act = WorkoutCredit.credit(d, totals);
                     return tdee + act - dietService.totalKcal(d);
                 })
                 .average()

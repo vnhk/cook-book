@@ -26,6 +26,9 @@ public class DietDay extends BervanOwnedBaseEntity<UUID> implements BaseModel<UU
     private Integer targetFat;
     private Integer targetFiber;
     private Integer activityKcal;
+    private String activitySource;
+    public String getActivitySource() { return activitySource; }
+    public void setActivitySource(String source) { this.activitySource = source; }
     private Integer activityKcalPercent;
     private Double weightKg;
     private Integer age;
