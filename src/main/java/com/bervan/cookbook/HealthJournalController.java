@@ -18,11 +18,6 @@ public class HealthJournalController {
         return service.read();
     }
 
-    @PutMapping
-    public Snapshot save(@RequestBody Snapshot input) {
-        return service.replace(input);
-    }
-
     @PatchMapping
     public Receipt change(@RequestBody Change input) {
         return service.change(input);

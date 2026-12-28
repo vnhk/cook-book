@@ -15,6 +15,10 @@ class JournalRepository {
         this.db = db;
     }
 
+    HealthJournal read(UUID owner) {
+        return db.find(HealthJournal.class, owner, LockModeType.PESSIMISTIC_READ);
+    }
+
     HealthJournal lock(UUID owner) {
         return db.find(HealthJournal.class, owner, LockModeType.PESSIMISTIC_WRITE);
     }
@@ -47,12 +51,12 @@ class JournalRepository {
                 .setParameter("journal", journal).getSingleResult();
     }
 
-    Map<LocalDate, Double> totals(HealthJournal journal, LocalDate from, LocalDate to) {
+    Map<LocalDate, Double> totals(UUID owner, LocalDate from, LocalDate to) {
         var rows = db.createQuery("""
                 select w.date, sum(w.kcal) from WorkoutSession w
-                where w.journal = :journal and w.ended > 0 and w.kcal is not null
+                where w.journal.owner = :owner and w.ended > 0 and w.kcal is not null
                 and w.date between :from and :to group by w.date
-                """, Object[].class).setParameter("journal", journal)
+                """, Object[].class).setParameter("owner", owner)
                 .setParameter("from", from).setParameter("to", to).getResultList();
         Map<LocalDate, Double> result = new HashMap<>();
         rows.forEach(row -> result.put((LocalDate) row[0], (Double) row[1]));

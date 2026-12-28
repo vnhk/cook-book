@@ -88,15 +88,9 @@ class JournalPersistenceTest {
         assertEquals(0, patch(-1, json.createObjectNode().putNull("draft")).revision());
     }
 
-    @Test void migrateOnceKeepVersionAndUseRelationalRows() throws Exception {
-        String legacy = fixture().toString();
-        tx(() -> {
-            var old = new HealthJournal(owner);
-            old.syncRevision = null;
-            old.contents = legacy;
-            db.persist(old);
-            return null;
-        });
+    @Test void firstPatchPersistsRelationalRowsAndExerciseSnapshots() throws Exception {
+        var receipt = patch(-1, fixture());
+        assertEquals(0, receipt.revision());
         var snapshot = tx(service::read);
         assertEquals(0, snapshot.revision());
         var data = snapshot.data();
@@ -117,7 +111,6 @@ class JournalPersistenceTest {
         var saved = tx(service::read);
         assertEquals("Edited", saved.data().at("/exercises/0/name").asText());
         assertEquals("Press", saved.data().at("/draft/items/0/x/name").asText());
-        assertEquals(legacy, tx(() -> db.find(HealthJournal.class, owner).contents));
     }
 
     private JournalService.Receipt patch(long revision, ObjectNode changes) {
@@ -186,12 +179,17 @@ class JournalPersistenceTest {
         return new JournalRepository(db).draft(db.find(HealthJournal.class, owner));
     }
 
-    @Test void cachedClientCanStillReplaceAndReadItsOwnJournal() throws Exception {
-        var before = fixture();
-        var saved = tx(() -> service.replace(new JournalService.Snapshot(-1, before)));
-        assertEquals(saved, tx(service::read));
-        var next = tx(() -> service.replace(new JournalService.Snapshot(0, before.putNull("draft"))));
-        assertTrue(next.data().get("draft").isNull());
-        assertEquals(1, next.data().path("plans").size());
+    @Test void discardingDraftPreservesUnrelatedEntriesAndAdvancesRevisionOnce() throws Exception {
+        patch(-1, fixture());
+        ObjectNode before = tx(service::read).data().deepCopy();
+        var changes = json.createObjectNode().putNull("draft");
+        changes.putArray("plans");
+        var request = new JournalService.Change(0, UUID.randomUUID(), changes);
+        var receipt = tx(() -> service.change(request));
+        assertEquals(1, receipt.revision());
+        assertEquals(receipt, tx(() -> service.change(request)));
+        var after = tx(service::read);
+        assertEquals(1, after.revision());
+        assertEquals(before.putNull("draft"), after.data());
     }
 }

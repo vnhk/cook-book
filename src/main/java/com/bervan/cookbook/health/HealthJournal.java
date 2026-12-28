@@ -3,14 +3,11 @@ package com.bervan.cookbook.health;
 import jakarta.persistence.*;
 import java.util.UUID;
 
-/** One lock and sync cursor per account. Existing contents are an immutable migration backup. */
+/** Per-account sync state. Each accepted operation advances the revision under a write lock. */
 @Entity
 public class HealthJournal {
     @Id UUID owner;
-    @Version Long revision;
-    @Column(columnDefinition = "LONGTEXT", nullable = false, updatable = false)
-    String contents = "{}";
-    Long syncRevision;
+    long revision = -1;
     UUID lastOperation;
     String activePlan;
 
@@ -18,6 +15,5 @@ public class HealthJournal {
 
     HealthJournal(UUID owner) {
         this.owner = owner;
-        syncRevision = -1L;
     }
 }
