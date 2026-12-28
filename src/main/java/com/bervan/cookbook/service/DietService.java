@@ -18,6 +18,11 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.Set;
+import java.util.Objects;
+import org.springframework.http.HttpStatus;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 
 @Service
 public class DietService extends BaseService<UUID, DietDay> {
@@ -30,6 +35,46 @@ public class DietService extends BaseService<UUID, DietDay> {
         super(repository, searchService);
         this.days = repository;
         this.dietMealItemRepository = dietMealItemRepository;
+    }
+
+    public record ActivityDecision(LocalDate date, UUID activityReviewId, Integer previousKcal,
+                                   String previousSource, Integer activityKcal, String activitySource) {}
+
+    // Called in the same transaction as the workout change. Never create a Diet day for a review.
+    @Transactional
+    public void markActivityChanges(Set<LocalDate> dates) {
+        if (dates.isEmpty()) return;
+        for (var day : days.findByOwners_IdAndDeletedFalseAndDateInOrderByDateAsc(AuthService.getLoggedUserId(), dates)) {
+            if (day.getActivityKcal() != null && !"Workouts".equals(day.getActivitySource())
+                    && !"Separate".equals(day.getActivitySource())) {
+                day.setActivityReviewId(UUID.randomUUID());
+            }
+        }
+    }
+
+    public List<DietDay> pendingActivityReviews() {
+        return days.findByOwners_IdAndDeletedFalseAndActivityReviewIdIsNotNullOrderByDateAsc(AuthService.getLoggedUserId());
+    }
+
+    @Transactional
+    public DietDay updateActivity(ActivityDecision input) {
+        boolean manual = "Manual".equals(input.activitySource());
+        if (input.date() == null || (!manual && !"Workouts".equals(input.activitySource()))
+                || (manual && (input.activityKcal() == null || input.activityKcal() < 0)))
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid daily activity");
+
+        var day = days.findByOwners_IdAndDeletedFalseAndDateInOrderByDateAsc(
+                AuthService.getLoggedUserId(), Set.of(input.date())).stream().findFirst()
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        if (!Objects.equals(input.activityReviewId(), day.getActivityReviewId())
+                || !Objects.equals(input.previousKcal(), day.getActivityKcal())
+                || !Objects.equals(input.previousSource(), day.getActivitySource()))
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Activity changed. Review the latest totals.");
+
+        if (manual) day.setActivityKcal(input.activityKcal());
+        day.setActivitySource(input.activitySource());
+        day.setActivityReviewId(null);
+        return day;
     }
 
     public DietDay getOrCreateDay(LocalDate date) {

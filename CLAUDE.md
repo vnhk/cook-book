@@ -106,7 +106,7 @@ Route: `/cook-book/diet-dashboard`
   - **Net Deficit** — `DietDeficitChart` (bar, green=deficit/red=surplus)
   - **Calorie Intake vs Target vs Effective TDEE** — `DietCalorieChart` (line × 3)
   - **Weight** — `DietWeightChart` (line, only shown when weight data exists)
-- Formula: `Net Deficit = Effective TDEE − Consumed`; `Effective TDEE = estimatedDailyKcal + (activityKcal × activityKcalPercent / 100)`
+- Formula: `Net Deficit = Effective TDEE − Consumed`; `Effective TDEE = estimatedDailyKcal + (selected daily activity × activityKcalPercent / 100)`
 - JS: `cook-book/src/main/resources/META-INF/resources/frontend/diet-chart-component.js`
 - Nav button "Dashboard" added to `CookBookPageLayout`
 
@@ -126,3 +126,10 @@ The private journal uses `health.JournalService` and `JournalRepository`. Roots 
 HealthJournal stores the account ID, current revision, last operation ID and active plan ID. It is created on the first write. Diet reads completed workout calories directly from WorkoutSession by account and date range.
 
 GET /api/cook-book/journal assembles a snapshot. PATCH accepts a revision, operation UUID and changed entries, including explicit deletedSessions IDs. An immediate retry returns the prior receipt. A stale change receives HTTP 409. H2 tests in JournalPersistenceTest exercise ownership, retries, partial updates and child lifecycle.
+
+
+### Daily activity review
+
+A manual daily total includes all activity, including zero. Workouts are automatic when the manual value is blank or the user selects Workouts. Only Separate adds both sources. The percentage is applied once.
+
+Completing, moving, deleting or changing calories on a workout sets a new DietDay.activityReviewId on affected manual days in the workout transaction. GET /api/cook-book/diet/activity-reviews returns outstanding days for the signed-in user. PATCH /api/cook-book/diet/day/activity checks the review ID and previous source and amount before applying a choice. A stale decision returns 409. Switching to Workouts keeps the previous manual amount available for editing.

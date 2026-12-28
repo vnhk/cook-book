@@ -89,6 +89,7 @@ public class DietRestController {
         dto.setTargetFiber(day.getTargetFiber());
         dto.setActivityKcal(day.getActivityKcal());
         dto.setActivitySource(day.getActivitySource());
+        dto.setActivityReviewId(day.getActivityReviewId());
         dto.setActivityKcalPercent(day.getActivityKcalPercent());
         dto.setWeightKg(day.getWeightKg());
         dto.setNotes(day.getNotes());
@@ -130,6 +131,16 @@ public class DietRestController {
         return ResponseEntity.noContent().build();
     }
 
+    @GetMapping("/activity-reviews")
+    public List<DietDayDto> activityReviews() {
+        return dietService.pendingActivityReviews().stream().map(this::toDayDto).toList();
+    }
+
+    @PatchMapping("/day/activity")
+    public DietDayDto updateActivity(@RequestBody DietService.ActivityDecision input) {
+        return toDayDto(dietService.updateActivity(input));
+    }
+
     @GetMapping("/day")
     public ResponseEntity<DietDayDto> getDay(@RequestParam String date) {
         LocalDate d = LocalDate.parse(date);
@@ -148,7 +159,11 @@ public class DietRestController {
                                                 @RequestBody Map<String, Object> req) {
         LocalDate d = LocalDate.parse(date);
         DietDay day = dietService.getOrCreateDay(d);
+        Integer activity = intVal(req, "activityKcal");
+        if (activity != null && activity < 0) return ResponseEntity.badRequest().build();
         if (req.containsKey("activitySource")) day.setActivitySource((String) req.get("activitySource"));
+        if (activity == null || "Workouts".equals(day.getActivitySource()) || "Separate".equals(day.getActivitySource()))
+            day.setActivityReviewId(null);
         dietService.updateDayTargets(day,
                 intVal(req, "targetKcal"),
                 intVal(req, "estimatedDailyKcal"),
@@ -156,7 +171,7 @@ public class DietRestController {
                 intVal(req, "targetCarbs"),
                 intVal(req, "targetFat"),
                 intVal(req, "targetFiber"),
-                intVal(req, "activityKcal"),
+                activity,
                 intVal(req, "activityKcalPercent"),
                 doubleVal(req, "weightKg"),
                 (String) req.get("notes"),

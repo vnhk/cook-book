@@ -1,6 +1,7 @@
 package com.bervan.cookbook.health;
 
 import com.bervan.common.service.AuthService;
+import com.bervan.cookbook.service.DietService;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.http.HttpStatus;
@@ -25,7 +26,10 @@ public class JournalService {
     private final JournalMapper mapper;
     private final ObjectMapper json;
 
-    JournalService(JournalRepository store, JournalMapper mapper, ObjectMapper json) {
+    private final DietService diet;
+
+    JournalService(JournalRepository store, JournalMapper mapper, ObjectMapper json, DietService diet) {
+        this.diet = diet;
         this.store = store;
         this.mapper = mapper;
         this.json = json;
@@ -108,15 +112,29 @@ public class JournalService {
                 if (old != null && !completed.contains(old.clientId)
                         && !old.clientId.equals(draft.path("id").asText())) store.remove(old);
             }
+            Set<LocalDate> changedDates = new HashSet<>();
             Set<String> deleted = new HashSet<>();
             for (var key : data.path("deletedSessions")) {
                 require(key.isTextual() && !completed.contains(key.textValue()), "deleted session");
                 deleted.add(key.textValue());
             }
             for (var row : store.rows(journal, WorkoutSession.class, deleted)) {
-                if (row.ended > 0) store.remove(row);
+                if (row.ended > 0) {
+                    changedDates.add(row.date);
+                    store.remove(row);
+                }
             }
-            write(journal, sessions, WorkoutSession.class, WorkoutSession::new, mapper::session);
+            write(journal, sessions, WorkoutSession.class, WorkoutSession::new, (row, node) -> {
+                LocalDate previous = row.ended > 0 ? row.date : null;
+                Double kcal = row.kcal;
+                mapper.session(row, node);
+                LocalDate next = row.ended > 0 ? row.date : null;
+                if (!Objects.equals(previous, next) || !Objects.equals(kcal, row.kcal)) {
+                    if (previous != null) changedDates.add(previous);
+                    if (next != null) changedDates.add(next);
+                }
+            });
+            if (!changedDates.isEmpty()) diet.markActivityChanges(changedDates);
         }
     }
 

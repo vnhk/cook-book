@@ -3,6 +3,9 @@ package com.bervan.cookbook.repository;
 import com.bervan.cookbook.model.DietDay;
 import com.bervan.history.model.BaseRepository;
 
+import jakarta.persistence.LockModeType;
+import org.springframework.data.jpa.repository.Lock;
+import java.util.Set;
 import java.util.UUID;
 import java.time.LocalDate;
 import java.util.List;
@@ -16,6 +19,11 @@ public interface DietDayRepository extends BaseRepository<DietDay, UUID> {
 
     Optional<DietDay> findFirstByOwners_IdAndDeletedFalseAndTargetKcalIsNotNullAndDateBetweenOrderByDateDesc(
             UUID owner, LocalDate from, LocalDate to);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    List<DietDay> findByOwners_IdAndDeletedFalseAndDateInOrderByDateAsc(UUID owner, Set<LocalDate> dates);
+
+    List<DietDay> findByOwners_IdAndDeletedFalseAndActivityReviewIdIsNotNullOrderByDateAsc(UUID owner);
 
     interface WeighIn {
         LocalDate getDate();

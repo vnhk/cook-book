@@ -1,6 +1,7 @@
 package com.bervan.cookbook.health;
 
 import com.bervan.common.service.AuthService;
+import com.bervan.cookbook.service.DietService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import jakarta.persistence.EntityManager;
@@ -15,7 +16,7 @@ import java.util.*;
 import java.util.function.Supplier;
 
 import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.*;
 
 class JournalPersistenceTest {
     static SessionFactory factory;
@@ -24,6 +25,7 @@ class JournalPersistenceTest {
     MockedStatic<AuthService> auth;
     EntityManager db;
     JournalService service;
+    final DietService diet = mock(DietService.class);
 
     @BeforeAll static void createSchema() {
         var config = new Configuration()
@@ -45,7 +47,7 @@ class JournalPersistenceTest {
         auth = mockStatic(AuthService.class);
         auth.when(AuthService::getLoggedUserId).thenReturn(owner);
         db = factory.createEntityManager();
-        service = new JournalService(new JournalRepository(db), new JournalMapper(json), json);
+        service = new JournalService(new JournalRepository(db), new JournalMapper(json), json, diet);
     }
 
     @AfterEach void close() {
@@ -143,6 +145,34 @@ class JournalPersistenceTest {
         deletion.putArray("deletedSessions").add("session");
         patch(2,deletion);
         assertTrue(tx(service::read).data().path("sessions").isEmpty());
+    }
+
+    @Test void reviewOnlyChangedWorkoutDatesOnceAfterSync() throws Exception {
+        var input = fixture();
+        patch(-1, input);
+        verifyNoInteractions(diet);
+        var date = LocalDate.of(2026, 1, 1);
+        var update = json.createObjectNode().putNull("draft");
+        ObjectNode workout = (ObjectNode) input.path("draft");
+        update.putArray("sessions").add(workout.put("ended", 50).put("kcal", "153"));
+        var finish = new JournalService.Change(0, UUID.randomUUID(), update);
+        tx(() -> service.change(finish));
+        tx(() -> service.change(finish));
+        verify(diet).markActivityChanges(Set.of(date));
+        clearInvocations(diet);
+        workout.put("notes", "Walk");
+        patch(1, update);
+        verifyNoInteractions(diet);
+        workout.put("kcal", "176");
+        patch(2, update);
+        verify(diet).markActivityChanges(Set.of(date));
+        workout.put("date", "2026-01-02");
+        patch(3, update);
+        verify(diet).markActivityChanges(Set.of(date, date.plusDays(1)));
+        var deletion = json.createObjectNode();
+        deletion.putArray("deletedSessions").add("session");
+        patch(4, deletion);
+        verify(diet).markActivityChanges(Set.of(date.plusDays(1)));
     }
 
     @Test void rejectSecondActiveGoalAndRollbackOtherChanges() throws Exception {
