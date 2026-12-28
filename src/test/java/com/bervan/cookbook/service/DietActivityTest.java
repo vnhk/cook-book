@@ -6,7 +6,7 @@ import com.bervan.cookbook.model.DietDay;
 import com.bervan.cookbook.repository.DietDayRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.web.server.ResponseStatusException;
-import com.bervan.cookbook.service.DietService.ActivityDecision;
+import com.bervan.cookbook.api.ActivityDecision;
 
 import java.time.LocalDate;
 import java.util.*;

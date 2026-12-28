@@ -1,5 +1,11 @@
 package com.bervan.cookbook;
 
+import com.bervan.common.controller.BaseOwnedController;
+import com.bervan.common.config.EntityConfigValidator;
+import com.bervan.common.mapper.BervanDTOMapper;
+
+import com.bervan.cookbook.api.ActivityDecision;
+import com.bervan.cookbook.api.Weight;
 import com.bervan.cookbook.model.DietDay;
 import com.bervan.cookbook.model.DietMeal;
 import com.bervan.cookbook.model.DietMealItem;
@@ -17,13 +23,15 @@ import java.util.stream.Collectors;
 
 @RestController
 @RequestMapping("/api/cook-book/diet")
-public class DietRestController {
+public class DietRestController extends BaseOwnedController<DietDay, UUID> {
 
     private final DietService dietService;
     private final IngredientService ingredientService;
     private final JsonLogger log = JsonLogger.getLogger(DietRestController.class, "cook-book");
 
-    public DietRestController(DietService dietService, IngredientService ingredientService) {
+    public DietRestController(DietService dietService, IngredientService ingredientService,
+                              BervanDTOMapper mapper, EntityConfigValidator validator) {
+        super(dietService, mapper, validator, "DietDay");
         this.dietService = dietService;
         this.ingredientService = ingredientService;
     }
@@ -112,7 +120,6 @@ public class DietRestController {
 
     // ─── Day ─────────────────────────────────────────────────────────────────
 
-    public record Weight(LocalDate date, double kg) {}
 
     @GetMapping("/weights")
     public List<Weight> weights(@RequestParam LocalDate from, @RequestParam LocalDate to) {
@@ -137,7 +144,7 @@ public class DietRestController {
     }
 
     @PatchMapping("/day/activity")
-    public DietDayDto updateActivity(@RequestBody DietService.ActivityDecision input) {
+    public DietDayDto updateActivity(@RequestBody ActivityDecision input) {
         return toDayDto(dietService.updateActivity(input));
     }
 

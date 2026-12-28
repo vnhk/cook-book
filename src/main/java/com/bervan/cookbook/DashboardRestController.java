@@ -1,6 +1,13 @@
 package com.bervan.cookbook;
 
+import com.bervan.common.controller.BaseOwnedController;
+import com.bervan.common.config.EntityConfigValidator;
+import com.bervan.common.mapper.BervanDTOMapper;
+
 import com.bervan.cookbook.service.DietDashboardService;
+import com.bervan.cookbook.service.DietService;
+import com.bervan.cookbook.model.DietDay;
+import java.util.UUID;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -8,11 +15,13 @@ import java.time.LocalDate;
 
 @RestController
 @RequestMapping("/api/cook-book/diet")
-public class DashboardRestController {
+public class DashboardRestController extends BaseOwnedController<DietDay, UUID> {
 
     private final DietDashboardService dashboardService;
 
-    public DashboardRestController(DietDashboardService dashboardService) {
+    public DashboardRestController(DietDashboardService dashboardService, DietService service,
+                                   BervanDTOMapper mapper, EntityConfigValidator validator) {
+        super(service, mapper, validator, "DietDay");
         this.dashboardService = dashboardService;
     }
 

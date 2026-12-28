@@ -1,0 +1,71 @@
+columns:
+  - field: name
+    displayName: "Exercise name"
+    internalNameField: "Exercise_name_columnName"
+    inSaveForm: true
+    inEditForm: true
+    inTable: true
+    required: true
+    dataType: TEXT
+    min: 1
+    max: 65535
+  - field: muscle
+    displayName: "Primary muscle"
+    internalNameField: "Exercise_muscle_columnName"
+    inSaveForm: true
+    inEditForm: true
+    inTable: true
+    required: false
+    dataType: TEXT
+    min: 0
+    max: 65535
+  - field: secondary
+    displayName: "Secondary muscle"
+    internalNameField: "Exercise_secondary_columnName"
+    inSaveForm: true
+    inEditForm: true
+    inTable: true
+    required: false
+    dataType: TEXT
+    min: 0
+    max: 65535
+  - field: equipment
+    displayName: "Equipment"
+    internalNameField: "Exercise_equipment_columnName"
+    inSaveForm: true
+    inEditForm: true
+    inTable: true
+    required: false
+    dataType: TEXT
+    min: 0
+    max: 65535
+  - field: instructions
+    displayName: "Instructions"
+    internalNameField: "Exercise_instructions_columnName"
+    inSaveForm: true
+    inEditForm: true
+    inTable: true
+    required: false
+    dataType: TEXT
+    min: 0
+    max: 65535
+  - field: notes
+    displayName: "Personal cues"
+    internalNameField: "Exercise_notes_columnName"
+    inSaveForm: true
+    inEditForm: true
+    inTable: true
+    required: false
+    dataType: TEXT
+    min: 0
+    max: 65535
+  - field: restSeconds
+    displayName: "Rest (seconds)"
+    internalNameField: "Exercise_restSeconds_columnName"
+    inSaveForm: true
+    inEditForm: true
+    inTable: true
+    required: false
+    dataType: NUMBER
+    min: 0
+    max: 1000000

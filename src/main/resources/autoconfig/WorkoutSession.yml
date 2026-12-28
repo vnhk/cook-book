@@ -1,0 +1,41 @@
+columns:
+  - field: name
+    displayName: "Name"
+    internalNameField: "WorkoutSession_name_columnName"
+    inSaveForm: true
+    inEditForm: true
+    inTable: true
+    required: true
+    dataType: TEXT
+    min: 1
+    max: 65535
+  - field: date
+    displayName: "Workout date"
+    internalNameField: "WorkoutSession_date_columnName"
+    inSaveForm: true
+    inEditForm: true
+    inTable: true
+    required: true
+    dataType: DATE
+    min: 1
+    max: 65535
+  - field: kcal
+    displayName: "Active calories"
+    internalNameField: "WorkoutSession_kcal_columnName"
+    inSaveForm: true
+    inEditForm: true
+    inTable: true
+    required: false
+    dataType: NUMBER
+    min: 0
+    max: 1000000
+  - field: notes
+    displayName: "Workout notes"
+    internalNameField: "WorkoutSession_notes_columnName"
+    inSaveForm: true
+    inEditForm: true
+    inTable: true
+    required: false
+    dataType: TEXT
+    min: 0
+    max: 65535

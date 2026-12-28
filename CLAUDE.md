@@ -121,12 +121,11 @@ Route: `/cook-book/diet-dashboard`
 
 ## Body & Health persistence
 
-The private journal uses `health.JournalService` and `JournalRepository`. Roots belong to one authenticated journal. Database UUIDs are generated internally. Device IDs are unique per account and entity type. Plans and sessions keep their own ordered children and embedded exercise snapshots. A session with ended = 0 is the draft. Finishing updates the same row. Daily weight and manual activity settings remain in DietDay.
+Exercise, TrainingPlan, WorkoutSession, HealthGoal and HealthCheckIn use BaseOwnedController, BaseService, BaseRepository and typed DTOs. Their routes under /api/cook-book are /exercises, /training-plans, /workouts, /health-goals and /health-check-ins. Use paged GET, GET by UUID, POST, PUT by UUID and soft DELETE by UUID. POST /exercises/starters initializes the signed-in user's library once.
 
-HealthJournal stores the account ID, current revision, last operation ID and active plan ID. It is created on the first write. Diet reads completed workout calories directly from WorkoutSession by account and date range.
+Each root has a UUID and an operationId for offline retries. PUT and DELETE require X-Previous-Operation. Replaying a successful POST or PUT with the same operationId returns the saved record. A stale write returns 409. GET /workouts/versions lists the signed-in user's workout IDs and operation IDs for incremental refresh.
 
-GET /api/cook-book/journal assembles a snapshot. PATCH accepts a revision, operation UUID and changed entries, including explicit deletedSessions IDs. An immediate retry returns the prior receipt. A stale change receives HTTP 409. H2 tests in JournalPersistenceTest exercise ownership, retries, partial updates and child lifecycle.
-
+For plans, workouts and check-ins, services reconcile ordered child DTOs by UUID in the parent transaction. Removed children are soft deleted. Plans reference exercises. Workout movements also preserve historical exercise details. A draft has no finishedAt. Finishing updates the same row. Diet reads completed workout calories by account and date range. Weight and manual activity settings remain in DietDay. FitnessPersistenceTest covers these paths with H2.
 
 ### Daily activity review
 

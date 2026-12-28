@@ -1,0 +1,61 @@
+columns:
+  - field: date
+    displayName: "Date"
+    internalNameField: "HealthCheckIn_date_columnName"
+    inSaveForm: true
+    inEditForm: true
+    inTable: true
+    required: true
+    dataType: DATE
+    min: 1
+    max: 65535
+  - field: sleepHours
+    displayName: "Sleep (hours)"
+    internalNameField: "HealthCheckIn_sleepHours_columnName"
+    inSaveForm: true
+    inEditForm: true
+    inTable: true
+    required: false
+    dataType: NUMBER
+    min: 0
+    max: 24
+  - field: energy
+    displayName: "Energy (0–10)"
+    internalNameField: "HealthCheckIn_energy_columnName"
+    inSaveForm: true
+    inEditForm: true
+    inTable: true
+    required: false
+    dataType: NUMBER
+    min: 0
+    max: 10
+  - field: soreness
+    displayName: "Soreness (0–10)"
+    internalNameField: "HealthCheckIn_soreness_columnName"
+    inSaveForm: true
+    inEditForm: true
+    inTable: true
+    required: false
+    dataType: NUMBER
+    min: 0
+    max: 10
+  - field: waistCm
+    displayName: "Waist (cm)"
+    internalNameField: "HealthCheckIn_waistCm_columnName"
+    inSaveForm: true
+    inEditForm: true
+    inTable: true
+    required: false
+    dataType: NUMBER
+    min: 0
+    max: 1000000
+  - field: notes
+    displayName: "Daily notes"
+    internalNameField: "HealthCheckIn_notes_columnName"
+    inSaveForm: true
+    inEditForm: true
+    inTable: true
+    required: false
+    dataType: TEXT
+    min: 0
+    max: 65535

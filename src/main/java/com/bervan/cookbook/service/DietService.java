@@ -7,6 +7,7 @@ import com.bervan.common.search.model.SearchOperation;
 import com.bervan.common.search.model.SearchResponse;
 import com.bervan.common.service.BaseService;
 import com.bervan.common.service.AuthService;
+import com.bervan.cookbook.api.ActivityDecision;
 import com.bervan.cookbook.model.DietDay;
 import com.bervan.cookbook.model.DietMeal;
 import com.bervan.cookbook.model.DietMealItem;
@@ -36,9 +37,6 @@ public class DietService extends BaseService<UUID, DietDay> {
         this.days = repository;
         this.dietMealItemRepository = dietMealItemRepository;
     }
-
-    public record ActivityDecision(LocalDate date, UUID activityReviewId, Integer previousKcal,
-                                   String previousSource, Integer activityKcal, String activitySource) {}
 
     // Called in the same transaction as the workout change. Never create a Diet day for a review.
     @Transactional

@@ -1,0 +1,21 @@
+columns:
+  - field: name
+    displayName: "Plan name"
+    internalNameField: "TrainingPlan_name_columnName"
+    inSaveForm: true
+    inEditForm: true
+    inTable: true
+    required: true
+    dataType: TEXT
+    min: 1
+    max: 65535
+  - field: nextDate
+    displayName: "Next date"
+    internalNameField: "TrainingPlan_nextDate_columnName"
+    inSaveForm: true
+    inEditForm: true
+    inTable: true
+    required: true
+    dataType: DATE
+    min: 1
+    max: 65535

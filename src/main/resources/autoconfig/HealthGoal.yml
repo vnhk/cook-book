@@ -1,0 +1,51 @@
+columns:
+  - field: startDate
+    displayName: "Start date"
+    internalNameField: "HealthGoal_startDate_columnName"
+    inSaveForm: true
+    inEditForm: true
+    inTable: true
+    required: true
+    dataType: DATE
+    min: 1
+    max: 65535
+  - field: targetDate
+    displayName: "Target date (optional)"
+    internalNameField: "HealthGoal_targetDate_columnName"
+    inSaveForm: true
+    inEditForm: true
+    inTable: true
+    required: false
+    dataType: DATE
+    min: 1
+    max: 65535
+  - field: baselineKg
+    displayName: "Starting weight (kg)"
+    internalNameField: "HealthGoal_baselineKg_columnName"
+    inSaveForm: true
+    inEditForm: true
+    inTable: true
+    required: true
+    dataType: NUMBER
+    min: 1
+    max: 1000000
+  - field: targetKg
+    displayName: "Target weight (kg)"
+    internalNameField: "HealthGoal_targetKg_columnName"
+    inSaveForm: true
+    inEditForm: true
+    inTable: true
+    required: true
+    dataType: NUMBER
+    min: 1
+    max: 1000000
+  - field: upperKg
+    displayName: "Upper bound (kg)"
+    internalNameField: "HealthGoal_upperKg_columnName"
+    inSaveForm: true
+    inEditForm: true
+    inTable: true
+    required: false
+    dataType: NUMBER
+    min: 0
+    max: 1000000
