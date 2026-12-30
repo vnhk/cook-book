@@ -7,12 +7,14 @@ import com.bervan.cookbook.model.ProgressionDecision;
 import com.bervan.core.model.FieldMapperConfig;
 import com.bervan.core.model.BaseDTO;
 import com.bervan.core.model.BaseModel;
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import lombok.Getter;
 import lombok.Setter;
 
 import java.util.List;
 import java.util.UUID;
 
+@JsonIgnoreProperties({"notes", "supersetGroup"})
 @Getter
 @Setter
 public class WorkoutExerciseDto implements BaseDTO<UUID> {
@@ -23,8 +25,6 @@ public class WorkoutExerciseDto implements BaseDTO<UUID> {
     private double targetKg;
     private double targetSeconds;
     private double restSeconds;
-    private String notes;
-    private String supersetGroup;
     private double loadStep;
     private Effort effortLimit;
     private String exerciseName;

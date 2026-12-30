@@ -135,3 +135,7 @@ Completing, moving, deleting or changing calories on a workout sets a new DietDa
 
 ### Fitness controller operations
 The five versioned fitness endpoints share a transactional `FitnessController` on top of `BaseOwnedController`. It checks retries and previous operations through `FitnessAccess`. Training plans, workouts and check-ins reconcile their own children in the service and roll back invalid writes. Exercises and goals use the standard base mapping.
+
+Exercise set defaults use owner-scoped OneValue preferences keyed by exercise UUID. An explicit plan or workout target takes precedence. Saving an exercise without a preference keeps its previous value.
+
+Workout edits preserve session notes, exercise instructions, recorded sets and skipped status. The workout API ignores legacy per-movement notes and superset groups from older drafts. Existing database values remain untouched. Plan metadata stays on the plan.

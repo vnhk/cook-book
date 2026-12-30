@@ -115,8 +115,6 @@ public class WorkoutSessionService extends BaseService<UUID, WorkoutSession> {
         item.setRestSeconds(input.getRestSeconds());
         item.setLoadStep(input.getLoadStep());
         item.setEffortLimit(input.getEffortLimit());
-        item.setSupersetGroup(input.getSupersetGroup());
-        item.setNotes(input.getNotes());
         item.setSkipped(input.isSkipped());
         item.setDecision(input.getDecision());
         boolean timed = item.getMode() == TrackingMode.CARDIO || item.getMode() == TrackingMode.DURATION;

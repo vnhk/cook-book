@@ -452,4 +452,29 @@ class FitnessPersistenceTest {
         login();
         assertEquals(404, tx(() -> exercises.get(exercise.getId())).getStatusCode().value());
     }
+
+    @Test void skippedMovementsKeepTheirSetsAndExistingMetadataWhenEdited() throws Exception {
+        var draft = workout();
+        draft.setNotes("Whole workout");
+        draft.getItems().get(0).setSkipped(true);
+        var saved = (WorkoutSessionDto) tx(() -> workouts.create(draft)).getBody();
+        var id = saved.getItems().get(0).getId();
+        tx(() -> {
+            var old = db.find(WorkoutExercise.class, id);
+            old.setNotes("Legacy note");
+            old.setSupersetGroup("A");
+            return old;
+        });
+        var updated = edit(saved);
+        assertEquals("Whole workout", updated.getNotes());
+        var item = updated.getItems().get(0);
+        assertTrue(item.isSkipped());
+        assertEquals(1, item.getSets().size());
+        var json = Jackson2ObjectMapperBuilder.json().build().valueToTree(item);
+        assertFalse(json.has("notes"));
+        assertFalse(json.has("supersetGroup"));
+        var stored = tx(() -> db.find(WorkoutExercise.class, id));
+        assertEquals("Legacy note", stored.getNotes());
+        assertEquals("A", stored.getSupersetGroup());
+    }
 }
