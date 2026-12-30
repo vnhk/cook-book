@@ -1,6 +1,9 @@
 package com.bervan.cookbook;
 
 import com.bervan.common.BervanBaseRepositoryImpl;
+import com.bervan.common.onevalue.OneValue;
+import com.bervan.common.onevalue.HistoryOneValue;
+import com.bervan.common.onevalue.OneValueRepository;
 import com.bervan.common.config.ViewAutoConfigLoader;
 import com.bervan.common.config.EntityConfigValidator;
 import com.bervan.common.mapper.BervanDTOMapper;
@@ -61,7 +64,7 @@ class FitnessPersistenceTest {
                 .setProperty("hibernate.physical_naming_strategy", "org.hibernate.boot.model.naming.CamelCaseToUnderscoresNamingStrategy")
                 .setProperty("hibernate.hbm2ddl.auto", "create-drop")
                 .setProperty("hibernate.hbm2ddl.halt_on_error", "true");
-        List.of(User.class, UserToUserRelation.class, Exercise.class, TrainingPlan.class, TrainingPlanDay.class,
+        List.of(User.class, UserToUserRelation.class, OneValue.class, HistoryOneValue.class, Exercise.class, TrainingPlan.class, TrainingPlanDay.class,
                 TrainingPlanExercise.class, WorkoutSession.class, WorkoutExercise.class, WorkoutSet.class,
                 HealthCheckIn.class, BodyMeasurement.class, HealthGoal.class).forEach(config::addAnnotatedClass);
         factory = config.buildSessionFactory();
@@ -100,7 +103,8 @@ class FitnessPersistenceTest {
         var search = new SearchService();
         ReflectionTestUtils.setField(search, "entityManager", db);
         var access = new FitnessAccess(db);
-        var library = new ExerciseService(repos.getRepository(ExerciseRepository.class), search, access);
+        var library = new ExerciseService(repos.getRepository(ExerciseRepository.class), search, access,
+                repos.getRepository(OneValueRepository.class));
         var program = new TrainingPlanService(repos.getRepository(TrainingPlanRepository.class), search, library, access);
         var repo = repos.getRepository(WorkoutSessionRepository.class);
         credit = new WorkoutCredit(repo);
@@ -391,6 +395,10 @@ class FitnessPersistenceTest {
         String path = "/api/cook-book/workouts";
         db.getTransaction().begin();
         try {
+            mvc.perform(get("/api/cook-book/exercises"))
+                    .andExpect(status().isOk()).andExpect(jsonPath("$.content[0].name").value("Bench"));
+            mvc.perform(get("/api/cook-book/exercises/{id}", exercise.getId()))
+                    .andExpect(status().isOk()).andExpect(jsonPath("$.name").value("Bench"));
             mvc.perform(post(path).contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsBytes(draft)))
                     .andExpect(status().isOk()).andExpect(jsonPath("$.id").value(draft.getId().toString()))
                     .andExpect(jsonPath("$.startedAt").value("1970-01-01T00:00:09Z"))
@@ -424,5 +432,24 @@ class FitnessPersistenceTest {
         var page = tx(() -> exercises.list(new LinkedMultiValueMap<>(), 0, 3)).getBody();
         assertEquals(10, page.getTotalElements());
         assertEquals(3, page.getContent().size());
+    }
+
+    @Test void exerciseDefaultsSurviveReloadWithoutChangingPlanOrSessionTargets() {
+        var previous = exercise.getOperationId();
+        exercise.setOperationId(UUID.randomUUID());
+        exercise.setDefaultSets(5);
+        tx(() -> exercises.update(exercise.getId(), exercise, previous));
+        assertEquals(5, tx(() -> exercises.get(exercise.getId())).getBody().getDefaultSets());
+        assertEquals(5, tx(() -> exercises.list(new LinkedMultiValueMap<>(), 0, 5))
+                .getBody().getContent().get(0).getDefaultSets());
+        var draft = (WorkoutSessionDto) tx(() -> workouts.create(workout())).getBody();
+        assertEquals(3, draft.getItems().get(0).getTargetSets());
+        var last = exercise.getOperationId();
+        exercise.setOperationId(UUID.randomUUID());
+        exercise.setDefaultSets(0);
+        assertThrows(ResponseStatusException.class, () -> tx(() -> exercises.update(exercise.getId(), exercise, last)));
+        assertEquals(5, tx(() -> exercises.get(exercise.getId())).getBody().getDefaultSets());
+        login();
+        assertEquals(404, tx(() -> exercises.get(exercise.getId())).getStatusCode().value());
     }
 }

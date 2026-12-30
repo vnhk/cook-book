@@ -23,6 +23,7 @@ public class ExerciseDto implements BaseDTO<UUID>, FitnessRecord {
     private String notes;
     private TrackingMode mode;
     private double restSeconds;
+    private Integer defaultSets;
     private boolean favorite;
     private boolean archived;
 
