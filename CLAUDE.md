@@ -132,3 +132,6 @@ For plans, workouts and check-ins, services reconcile ordered child DTOs by UUID
 A manual daily total includes all activity, including zero. Workouts are automatic when the manual value is blank or the user selects Workouts. Only Separate adds both sources. The percentage is applied once.
 
 Completing, moving, deleting or changing calories on a workout sets a new DietDay.activityReviewId on affected manual days in the workout transaction. GET /api/cook-book/diet/activity-reviews returns outstanding days for the signed-in user. PATCH /api/cook-book/diet/day/activity checks the review ID and previous source and amount before applying a choice. A stale decision returns 409. Switching to Workouts keeps the previous manual amount available for editing.
+
+### Fitness controller operations
+The five versioned fitness endpoints share a transactional `FitnessController` on top of `BaseOwnedController`. It checks retries and previous operations through `FitnessAccess`. Training plans, workouts and check-ins reconcile their own children in the service and roll back invalid writes. Exercises and goals use the standard base mapping.

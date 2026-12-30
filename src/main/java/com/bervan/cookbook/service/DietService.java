@@ -18,6 +18,7 @@ import org.springframework.stereotype.Service;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.ToDoubleFunction;
 import java.util.UUID;
 import java.util.Set;
 import java.util.Objects;
@@ -216,49 +217,33 @@ public class DietService extends BaseService<UUID, DietDay> {
         return days.weights(AuthService.getLoggedUserId(), from, to);
     }
 
-    public double totalKcal(DietDay day) {
+    private double total(DietDay day, ToDoubleFunction<DietMealItem> nutrient) {
         return day.getMeals().stream()
-                .filter(m -> !Boolean.TRUE.equals(m.isDeleted()))
-                .flatMap(m -> m.getItems().stream())
-                .filter(i -> !Boolean.TRUE.equals(i.isDeleted()))
-                .mapToDouble(DietMealItem::getEffectiveKcal)
+                .filter(meal -> !Boolean.TRUE.equals(meal.isDeleted()))
+                .flatMap(meal -> meal.getItems().stream())
+                .filter(item -> !Boolean.TRUE.equals(item.isDeleted()))
+                .mapToDouble(nutrient)
                 .sum();
+    }
+
+    public double totalKcal(DietDay day) {
+        return total(day, DietMealItem::getEffectiveKcal);
     }
 
     public double totalProtein(DietDay day) {
-        return day.getMeals().stream()
-                .filter(m -> !Boolean.TRUE.equals(m.isDeleted()))
-                .flatMap(m -> m.getItems().stream())
-                .filter(i -> !Boolean.TRUE.equals(i.isDeleted()))
-                .mapToDouble(DietMealItem::getEffectiveProtein)
-                .sum();
+        return total(day, DietMealItem::getEffectiveProtein);
     }
 
     public double totalFat(DietDay day) {
-        return day.getMeals().stream()
-                .filter(m -> !Boolean.TRUE.equals(m.isDeleted()))
-                .flatMap(m -> m.getItems().stream())
-                .filter(i -> !Boolean.TRUE.equals(i.isDeleted()))
-                .mapToDouble(DietMealItem::getEffectiveFat)
-                .sum();
+        return total(day, DietMealItem::getEffectiveFat);
     }
 
     public double totalCarbs(DietDay day) {
-        return day.getMeals().stream()
-                .filter(m -> !Boolean.TRUE.equals(m.isDeleted()))
-                .flatMap(m -> m.getItems().stream())
-                .filter(i -> !Boolean.TRUE.equals(i.isDeleted()))
-                .mapToDouble(DietMealItem::getEffectiveCarbs)
-                .sum();
+        return total(day, DietMealItem::getEffectiveCarbs);
     }
 
     public double totalFiber(DietDay day) {
-        return day.getMeals().stream()
-                .filter(m -> !Boolean.TRUE.equals(m.isDeleted()))
-                .flatMap(m -> m.getItems().stream())
-                .filter(i -> !Boolean.TRUE.equals(i.isDeleted()))
-                .mapToDouble(DietMealItem::getEffectiveFiber)
-                .sum();
+        return total(day, DietMealItem::getEffectiveFiber);
     }
 
     public void deleteDay(LocalDate day) {
