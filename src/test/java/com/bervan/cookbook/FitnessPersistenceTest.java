@@ -51,12 +51,13 @@ class FitnessPersistenceTest {
     WorkoutSessionRestController workouts;
     HealthCheckInRestController checks;
     HealthGoalRestController goals;
+    PerformanceGoalRestController targets;
     WorkoutCredit credit;
     ExerciseDto exercise;
 
     @BeforeAll static void schema() throws java.io.IOException {
         var views = new ViewAutoConfigLoader(List.of()).viewAutoConfig();
-        for (String view : List.of("Exercise", "TrainingPlan", "WorkoutSession", "HealthCheckIn", "HealthGoal"))
+        for (String view : List.of("Exercise", "TrainingPlan", "WorkoutSession", "HealthCheckIn", "HealthGoal", "PerformanceGoal"))
             assertTrue(views.containsKey(view), view);
         validator = new EntityConfigValidator(views);
         var config = new Configuration()
@@ -66,7 +67,7 @@ class FitnessPersistenceTest {
                 .setProperty("hibernate.hbm2ddl.halt_on_error", "true");
         List.of(User.class, UserToUserRelation.class, OneValue.class, HistoryOneValue.class, Exercise.class, TrainingPlan.class, TrainingPlanDay.class,
                 TrainingPlanExercise.class, WorkoutSession.class, WorkoutExercise.class, WorkoutSet.class,
-                HealthCheckIn.class, BodyMeasurement.class, HealthGoal.class).forEach(config::addAnnotatedClass);
+                HealthCheckIn.class, BodyMeasurement.class, HealthGoal.class, PerformanceGoal.class).forEach(config::addAnnotatedClass);
         factory = config.buildSessionFactory();
     }
 
@@ -114,6 +115,8 @@ class FitnessPersistenceTest {
         workouts = new WorkoutSessionRestController(training, mapper, validator, access);
         checks = new HealthCheckInRestController(new HealthCheckInService(
                 repos.getRepository(HealthCheckInRepository.class), search, access), mapper, validator, access);
+        targets = new PerformanceGoalRestController(new PerformanceGoalService(
+                repos.getRepository(PerformanceGoalRepository.class), search, library), mapper, validator, access);
         goals = new HealthGoalRestController(new HealthGoalService(
                 repos.getRepository(HealthGoalRepository.class), search), mapper, validator, access);
         var input = new ExerciseDto();
@@ -311,6 +314,59 @@ class FitnessPersistenceTest {
         check.setId(UUID.randomUUID());
         check.setMeasurements(List.of());
         assertThrows(ResponseStatusException.class, () -> tx(() -> checks.create(check)));
+    }
+
+    private PerformanceGoalDto benchGoal() {
+        var g = new PerformanceGoalDto();
+        g.setStartDate(LocalDate.now());
+        g.setMetric(PerformanceGoal.Metric.LOAD);
+        g.setExerciseId(exercise.getId());
+        g.setTargetValue(200);
+        g.setRepetitions(1);
+        return g;
+    }
+
+    @Test void independentGoalsAreVersionedAndOwned() {
+        var first = benchGoal();
+        tx(() -> targets.create(first));
+        var second = new PerformanceGoalDto();
+        second.setMetric(PerformanceGoal.Metric.INCREASE);
+        second.setMeasurement("Toe");
+        second.setTargetValue(6);
+        second.setStartDate(LocalDate.now());
+        tx(() -> targets.create(second));
+        assertEquals(2, tx(() -> targets.list(new LinkedMultiValueMap<>(), 0, 20)).getBody().getTotalElements());
+        assertEquals("Toe", tx(() -> targets.get(second.getId())).getBody().getMeasurement());
+        assertThrows(ResponseStatusException.class, () -> tx(() -> exercises.remove(exercise.getId(), exercise.getOperationId())));
+        var previous = first.getOperationId();
+        first.setArchived(true);
+        first.setOperationId(UUID.randomUUID());
+        tx(() -> targets.update(first.getId(), first, previous));
+        assertTrue(tx(() -> targets.get(first.getId())).getBody().isArchived());
+        assertThrows(ResponseStatusException.class, () -> tx(() -> targets.remove(first.getId(), previous)));
+        tx(() -> targets.remove(first.getId(), first.getOperationId()));
+        assertEquals(404, tx(() -> targets.get(first.getId())).getStatusCode().value());
+        login();
+        assertEquals(404, tx(() -> targets.get(second.getId())).getStatusCode().value());
+        assertThrows(ResponseStatusException.class, () -> tx(() -> targets.create(benchGoal())));
+    }
+
+    @Test void validatesGoalUnitsAndIntervals() {
+        var g = benchGoal();
+        g.setRepetitions(0);
+        assertThrows(ResponseStatusException.class, () -> tx(() -> targets.create(g)));
+        g.setRepetitions(null);
+        g.setMetric(PerformanceGoal.Metric.DISTANCE);
+        assertThrows(ResponseStatusException.class, () -> tx(() -> targets.create(g)));
+        g.setExerciseId(null);
+        g.setMetric(PerformanceGoal.Metric.WORKOUTS);
+        assertThrows(ResponseStatusException.class, () -> tx(() -> targets.create(g)));
+        g.setCadence(PerformanceGoal.Interval.WEEK);
+        g.setTargetValue(3.2);
+        assertThrows(ResponseStatusException.class, () -> tx(() -> targets.create(g)));
+        g.setTargetValue(3);
+        tx(() -> targets.create(g));
+        assertEquals(PerformanceGoal.Interval.WEEK, tx(() -> targets.get(g.getId())).getBody().getCadence());
     }
 
     @Test void replacingGoalPausesPreviousAndRejectsStaleEdits() {

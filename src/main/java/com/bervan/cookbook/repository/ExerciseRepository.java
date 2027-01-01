@@ -14,4 +14,7 @@ public interface ExerciseRepository extends BaseRepository<Exercise, UUID> {
 
     @Query("select count(e) > 0 from WorkoutExercise e where e.exercise.id = ?1 and e.deleted = false")
     boolean usedInWorkout(UUID id);
+
+    @Query("select count(g) > 0 from PerformanceGoal g where g.exerciseId = ?1 and g.deleted = false")
+    boolean usedInGoal(UUID id);
 }

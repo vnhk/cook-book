@@ -139,3 +139,6 @@ The five versioned fitness endpoints share a transactional `FitnessController` o
 Exercise set defaults use owner-scoped OneValue preferences keyed by exercise UUID. An explicit plan or workout target takes precedence. Saving an exercise without a preference keeps its previous value.
 
 Workout edits preserve session notes, exercise instructions, recorded sets and skipped status. The workout API ignores legacy per-movement notes and superset groups from older drafts. Existing database values remain untouched. Plan metadata stays on the plan.
+
+### Performance goals
+PerformanceGoal uses the same owned, versioned FitnessController at /api/cook-book/performance-goals. Multiple goals can coexist. HealthGoal remains the exclusive weight target for Diet. Performance targets use centimeters, kilograms, kilometers, integer seconds or counts according to metric. Exercise references are scoped to the current account. Measurement names come from check-ins. Progress is derived from source records, so editing or removing an entry also corrects the result.

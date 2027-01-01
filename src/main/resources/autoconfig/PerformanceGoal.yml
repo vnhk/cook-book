@@ -1,0 +1,21 @@
+columns:
+  - field: startDate
+    displayName: "Start date"
+    internalNameField: "PerformanceGoal_startDate_columnName"
+    inSaveForm: true
+    inEditForm: true
+    inTable: true
+    required: true
+    dataType: DATE
+    min: 1
+    max: 65535
+  - field: targetDate
+    displayName: "Target date (optional)"
+    internalNameField: "PerformanceGoal_targetDate_columnName"
+    inSaveForm: true
+    inEditForm: true
+    inTable: true
+    required: false
+    dataType: DATE
+    min: 1
+    max: 65535

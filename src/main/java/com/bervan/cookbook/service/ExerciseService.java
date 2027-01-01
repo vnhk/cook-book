@@ -72,7 +72,8 @@ public class ExerciseService extends BaseService<UUID, Exercise> {
 
     @Override
     public void delete(Exercise exercise) {
-        conflict(exercises.usedInPlan(exercise.getId()) || exercises.usedInWorkout(exercise.getId()));
+        conflict(exercises.usedInPlan(exercise.getId()) || exercises.usedInWorkout(exercise.getId())
+                || exercises.usedInGoal(exercise.getId()));
         super.delete(exercise);
     }
 
