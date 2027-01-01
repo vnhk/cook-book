@@ -35,13 +35,13 @@ public class PerformanceGoalService extends BaseService<UUID, PerformanceGoal> {
         require(metric != null && goal.getStartDate() != null && (goal.getTargetDate() == null
                 || !goal.getTargetDate().isBefore(goal.getStartDate())), "goal dates or metric");
         boolean recurring = switch (metric) {
-            case WORKOUTS, TOTAL_DISTANCE, TOTAL_DURATION, TOTAL_REPS -> true;
+            case WORKOUTS, WORKOUT_TIME, TOTAL_DISTANCE, TOTAL_DURATION, TOTAL_REPS -> true;
             default -> false;
         };
         require(recurring == (goal.getCadence() != null), "goal period");
         require(Double.isFinite(target) && (target > 0 || metric == ASSISTANCE && target == 0), "target");
         switch (metric) {
-            case WORKOUTS, REPS, TOTAL_REPS, DURATION, TOTAL_DURATION ->
+            case WORKOUTS, WORKOUT_TIME, PACE, REPS, TOTAL_REPS, DURATION, TOTAL_DURATION ->
                     require(target == Math.rint(target), "whole units");
         }
         var reps = goal.getRepetitions();
@@ -55,8 +55,8 @@ public class PerformanceGoalService extends BaseService<UUID, PerformanceGoal> {
             return;
         }
         require(goal.getMeasurement() == null, "measurement");
-        if (metric == WORKOUTS) {
-            require(goal.getExerciseId() == null, "workout count");
+        if (metric == WORKOUTS || metric == WORKOUT_TIME) {
+            require(goal.getExerciseId() == null, "workout goal");
             return;
         }
         var mode = library.reference(goal.getExerciseId()).getMode();
@@ -65,7 +65,7 @@ public class PerformanceGoalService extends BaseService<UUID, PerformanceGoal> {
             case ASSISTANCE -> mode == TrackingMode.ASSISTED_KG;
             case REPS, TOTAL_REPS -> mode != TrackingMode.DURATION && mode != TrackingMode.CARDIO;
             case DURATION, TOTAL_DURATION -> mode == TrackingMode.DURATION || mode == TrackingMode.CARDIO;
-            case DISTANCE, TOTAL_DISTANCE -> mode == TrackingMode.CARDIO;
+            case SPEED, PACE, DISTANCE, TOTAL_DISTANCE -> mode == TrackingMode.CARDIO;
             default -> false;
         }, "exercise tracking mode");
     }

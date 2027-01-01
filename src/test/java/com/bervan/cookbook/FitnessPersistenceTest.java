@@ -369,6 +369,53 @@ class FitnessPersistenceTest {
         assertEquals(PerformanceGoal.Interval.WEEK, tx(() -> targets.get(g.getId())).getBody().getCadence());
     }
 
+    @Test void elapsedWorkoutTimeRequiresAPeriodAndNoExercise() {
+        var g = benchGoal();
+        g.setMetric(PerformanceGoal.Metric.WORKOUT_TIME);
+        g.setRepetitions(null);
+        g.setTargetValue(18000);
+        g.setCadence(PerformanceGoal.Interval.WEEK);
+        assertThrows(ResponseStatusException.class, () -> tx(() -> targets.create(g)));
+        g.setExerciseId(null);
+        g.setCadence(null);
+        assertThrows(ResponseStatusException.class, () -> tx(() -> targets.create(g)));
+        g.setCadence(PerformanceGoal.Interval.YEAR);
+        g.setTargetValue(1.5);
+        assertThrows(ResponseStatusException.class, () -> tx(() -> targets.create(g)));
+        g.setTargetValue(720000);
+        tx(() -> targets.create(g));
+        var saved = tx(() -> targets.get(g.getId())).getBody();
+        assertEquals(PerformanceGoal.Interval.YEAR, saved.getCadence());
+        assertEquals(720000, saved.getTargetValue());
+        assertNull(saved.getExerciseId());
+    }
+
+    @Test void cardioTargetsAllowDecimalSpeedAndWholeSecondsPerKilometer() {
+        var input = new ExerciseDto();
+        input.setName("Cycling");
+        input.setMode(TrackingMode.CARDIO);
+        var bike = (ExerciseDto) tx(() -> exercises.create(input)).getBody();
+        for (var metric : List.of(PerformanceGoal.Metric.SPEED, PerformanceGoal.Metric.PACE)) {
+            var g = benchGoal();
+            g.setMetric(metric);
+            g.setRepetitions(null);
+            assertThrows(ResponseStatusException.class, () -> tx(() -> targets.create(g)));
+            g.setExerciseId(bike.getId());
+            g.setCadence(PerformanceGoal.Interval.MONTH);
+            assertThrows(ResponseStatusException.class, () -> tx(() -> targets.create(g)));
+            g.setCadence(null);
+            g.setTargetValue(30.5);
+            if (metric == PerformanceGoal.Metric.PACE) {
+                assertThrows(ResponseStatusException.class, () -> tx(() -> targets.create(g)));
+                g.setTargetValue(300);
+            }
+            tx(() -> targets.create(g));
+            var saved = tx(() -> targets.get(g.getId())).getBody();
+            assertEquals(metric, saved.getMetric());
+            assertEquals(g.getTargetValue(), saved.getTargetValue());
+        }
+    }
+
     @Test void replacingGoalPausesPreviousAndRejectsStaleEdits() {
         var first = new HealthGoalDto();
         first.setStatus(GoalStatus.ACTIVE);

@@ -51,3 +51,15 @@ mvn clean install -DskipTests
 ```
 
 Part of the `my-tools` multi-module Maven project. Requires `common` to be built first.
+
+## Upgrading existing Body & Health goals on MariaDB
+
+Before enabling new goals on an existing installation, check the `metric` column of
+`performance_goal`. A native ENUM must include `WORKOUT_TIME`, `SPEED` and `PACE`.
+For a legacy ENUM, back up the application schema and run
+[the manual upgrade](src/main/resources/sql/performance-goal-metrics.sql) in that
+schema. The script appends missing labels to the default nullable column and
+prints the resulting definition for verification. It requires an instant change.
+If the definition is customized or the server rejects the change, review the
+schema before enabling new writes. Fresh installations and text columns need no
+upgrade.

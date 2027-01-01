@@ -17,7 +17,8 @@ import java.util.UUID;
 public class PerformanceGoal extends BervanOwnedBaseEntity<UUID> implements BaseModel<UUID>, FitnessRecord {
     public enum Metric {
         INCREASE, DECREASE, LOAD, ASSISTANCE, REPS, DURATION, DISTANCE,
-        WORKOUTS, TOTAL_DISTANCE, TOTAL_DURATION, TOTAL_REPS
+        WORKOUTS, TOTAL_DISTANCE, TOTAL_DURATION, TOTAL_REPS,
+        WORKOUT_TIME, SPEED, PACE
     }
 
     public enum Interval { WEEK, MONTH, YEAR }
