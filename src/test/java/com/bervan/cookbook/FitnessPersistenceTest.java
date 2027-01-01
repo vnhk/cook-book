@@ -177,6 +177,35 @@ class FitnessPersistenceTest {
         assertThrows(ResponseStatusException.class, () -> tx(() -> workouts.create(workout())));
     }
 
+    @Test void twoWorkoutsOnOneDayKeepSeparateSetsAndShareDailyCredit() {
+        var morning = workout();
+        tx(() -> workouts.create(morning));
+        morning.setFinishedAt(morning.getStartedAt().plusSeconds(1800));
+        var first = edit(morning);
+
+        var evening = workout();
+        evening.setStartedAt(morning.getStartedAt().plusSeconds(36000));
+        evening.setRestUntil(null);
+        evening.setKcal(320.0);
+        evening.getItems().get(0).getSets().get(0).setReps(5);
+        tx(() -> workouts.create(evening));
+        assertEquals(Map.of(date, 153.0), tx(() -> credit.totals(date, date)));
+        evening.setFinishedAt(evening.getStartedAt().plusSeconds(5400));
+        var second = edit(evening);
+
+        assertNotEquals(first.getId(), second.getId());
+        assertEquals(2, tx(workouts::versions).size());
+        assertEquals(Map.of(date, 473.0), tx(() -> credit.totals(date, date)));
+        first.setKcal(100.0);
+        var corrected = edit(first);
+        assertEquals(Map.of(date, 420.0), tx(() -> credit.totals(date, date)));
+        assertEquals(10, corrected.getItems().get(0).getSets().get(0).getReps());
+        tx(() -> workouts.remove(corrected.getId(), corrected.getOperationId()));
+        var remaining = tx(() -> workouts.get(second.getId())).getBody();
+        assertEquals(5, remaining.getItems().get(0).getSets().get(0).getReps());
+        assertEquals(Map.of(date, 320.0), tx(() -> credit.totals(date, date)));
+    }
+
     @Test void completionIsFinalAndDeletesAreSoft() {
         var w = workout();
         tx(() -> workouts.create(w));
