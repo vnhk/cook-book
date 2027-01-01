@@ -55,7 +55,7 @@ Part of the `my-tools` multi-module Maven project. Requires `common` to be built
 ## Upgrading existing Body & Health goals on MariaDB
 
 Before enabling new goals on an existing installation, check the `metric` column of
-`performance_goal`. A native ENUM must include `WORKOUT_TIME`, `SPEED` and `PACE`.
+`performance_goal`. A native ENUM must include `WORKOUT_TIME`, `SPEED`, `PACE` and `TRAINING_DAYS`.
 For a legacy ENUM, back up the application schema and run
 [the manual upgrade](src/main/resources/sql/performance-goal-metrics.sql) in that
 schema. The script appends missing labels to the default nullable column and

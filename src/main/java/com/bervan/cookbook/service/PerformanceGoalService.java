@@ -34,15 +34,24 @@ public class PerformanceGoalService extends BaseService<UUID, PerformanceGoal> {
         var target = goal.getTargetValue();
         require(metric != null && goal.getStartDate() != null && (goal.getTargetDate() == null
                 || !goal.getTargetDate().isBefore(goal.getStartDate())), "goal dates or metric");
-        boolean recurring = switch (metric) {
-            case WORKOUTS, WORKOUT_TIME, TOTAL_DISTANCE, TOTAL_DURATION, TOTAL_REPS -> true;
+        boolean workout = metric == WORKOUTS || metric == TRAINING_DAYS || metric == WORKOUT_TIME;
+        boolean recurring = workout || switch (metric) {
+            case TOTAL_DISTANCE, TOTAL_DURATION, TOTAL_REPS -> true;
             default -> false;
         };
         require(recurring == (goal.getCadence() != null), "goal period");
         require(Double.isFinite(target) && (target > 0 || metric == ASSISTANCE && target == 0), "target");
         switch (metric) {
-            case WORKOUTS, WORKOUT_TIME, PACE, REPS, TOTAL_REPS, DURATION, TOTAL_DURATION ->
+            case WORKOUTS, TRAINING_DAYS, WORKOUT_TIME, PACE, REPS, TOTAL_REPS, DURATION, TOTAL_DURATION ->
                     require(target == Math.rint(target), "whole units");
+        }
+        if (metric == TRAINING_DAYS) {
+            int maxDays = switch (goal.getCadence()) {
+                case WEEK -> 7;
+                case MONTH -> 31;
+                case YEAR -> 366;
+            };
+            require(target <= maxDays, "training days per period");
         }
         var reps = goal.getRepetitions();
         require(metric == LOAD || metric == ASSISTANCE ? reps != null && reps > 0 : reps == null, "repetitions");
@@ -55,7 +64,7 @@ public class PerformanceGoalService extends BaseService<UUID, PerformanceGoal> {
             return;
         }
         require(goal.getMeasurement() == null, "measurement");
-        if (metric == WORKOUTS || metric == WORKOUT_TIME) {
+        if (workout) {
             require(goal.getExerciseId() == null, "workout goal");
             return;
         }

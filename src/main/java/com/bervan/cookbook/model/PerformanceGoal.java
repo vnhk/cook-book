@@ -18,7 +18,7 @@ public class PerformanceGoal extends BervanOwnedBaseEntity<UUID> implements Base
     public enum Metric {
         INCREASE, DECREASE, LOAD, ASSISTANCE, REPS, DURATION, DISTANCE,
         WORKOUTS, TOTAL_DISTANCE, TOTAL_DURATION, TOTAL_REPS,
-        WORKOUT_TIME, SPEED, PACE
+        WORKOUT_TIME, SPEED, PACE, TRAINING_DAYS
     }
 
     public enum Interval { WEEK, MONTH, YEAR }

@@ -8,6 +8,7 @@ SET @goal_ddl = (
         IF(LOCATE('''WORKOUT_TIME''', COLUMN_TYPE) = 0, ',''WORKOUT_TIME''', ''),
         IF(LOCATE('''SPEED''', COLUMN_TYPE) = 0, ',''SPEED''', ''),
         IF(LOCATE('''PACE''', COLUMN_TYPE) = 0, ',''PACE''', ''),
+        IF(LOCATE('''TRAINING_DAYS''', COLUMN_TYPE) = 0, ',''TRAINING_DAYS''', ''),
         ') CHARACTER SET ', CHARACTER_SET_NAME, ' COLLATE ', COLLATION_NAME,
         ' NULL DEFAULT NULL, ALGORITHM=INSTANT, LOCK=NONE'
     )
@@ -19,7 +20,8 @@ SET @goal_ddl = (
       AND COLUMN_COMMENT = '' AND EXTRA = ''
       AND (LOCATE('''WORKOUT_TIME''', COLUMN_TYPE) = 0
         OR LOCATE('''SPEED''', COLUMN_TYPE) = 0
-        OR LOCATE('''PACE''', COLUMN_TYPE) = 0)
+        OR LOCATE('''PACE''', COLUMN_TYPE) = 0
+        OR LOCATE('''TRAINING_DAYS''', COLUMN_TYPE) = 0)
 );
 EXECUTE IMMEDIATE COALESCE(@goal_ddl, 'SELECT ''No eligible legacy goal metric column''');
 SELECT TABLE_NAME, COLUMN_TYPE FROM information_schema.COLUMNS

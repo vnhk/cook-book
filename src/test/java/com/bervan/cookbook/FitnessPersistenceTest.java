@@ -398,6 +398,35 @@ class FitnessPersistenceTest {
         assertEquals(PerformanceGoal.Interval.WEEK, tx(() -> targets.get(g.getId())).getBody().getCadence());
     }
 
+    @Test void trainingDayGoalsHaveSeparateLimitsFromWorkoutCounts() {
+        var g = benchGoal();
+        g.setMetric(PerformanceGoal.Metric.TRAINING_DAYS);
+        g.setRepetitions(null);
+        g.setTargetValue(3);
+        g.setCadence(PerformanceGoal.Interval.WEEK);
+        assertThrows(ResponseStatusException.class, () -> tx(() -> targets.create(g)));
+        g.setExerciseId(null);
+        g.setCadence(null);
+        assertThrows(ResponseStatusException.class, () -> tx(() -> targets.create(g)));
+        g.setCadence(PerformanceGoal.Interval.WEEK);
+        for (double invalid : new double[]{0, 1.5, 8}) {
+            g.setTargetValue(invalid);
+            assertThrows(ResponseStatusException.class, () -> tx(() -> targets.create(g)));
+        }
+        g.setTargetValue(3);
+        tx(() -> targets.create(g));
+        var saved = tx(() -> targets.get(g.getId())).getBody();
+        assertEquals(PerformanceGoal.Metric.TRAINING_DAYS, saved.getMetric());
+        assertEquals(3, saved.getTargetValue());
+        assertNull(saved.getExerciseId());
+        var previous = saved.getOperationId();
+        saved.setOperationId(UUID.randomUUID());
+        saved.setMetric(PerformanceGoal.Metric.WORKOUTS);
+        saved.setTargetValue(8);
+        tx(() -> targets.update(saved.getId(), saved, previous));
+        assertEquals(8, tx(() -> targets.get(saved.getId())).getBody().getTargetValue());
+    }
+
     @Test void elapsedWorkoutTimeRequiresAPeriodAndNoExercise() {
         var g = benchGoal();
         g.setMetric(PerformanceGoal.Metric.WORKOUT_TIME);

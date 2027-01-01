@@ -144,3 +144,5 @@ Workout edits preserve session notes, exercise instructions, recorded sets and s
 PerformanceGoal uses the same owned, versioned FitnessController at /api/cook-book/performance-goals. Multiple goals can coexist. HealthGoal remains the exclusive weight target for Diet. Performance targets use centimeters, kilograms, kilometers, integer seconds or counts according to metric. Exercise references are scoped to the current account. Measurement names come from check-ins. Progress is derived from source records, so editing or removing an entry also corrects the result.
 
 WORKOUT_TIME tracks elapsed seconds of finished sessions including breaks, grouped by the session start date and cadence. It has no exercise reference. SPEED (minimum km/h) and PACE (maximum whole seconds per km) apply to individual Cardio efforts. They use the existing targetValue field. See README.md for existing MariaDB ENUM installations.
+
+TRAINING_DAYS counts distinct start dates of finished workouts with a working set, while WORKOUTS counts each such workout. Both require a cadence and omit the exercise ID. Weekly periods start on Monday.
