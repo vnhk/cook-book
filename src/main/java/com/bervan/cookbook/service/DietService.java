@@ -19,6 +19,7 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.ToDoubleFunction;
+import java.util.stream.Stream;
 import java.util.UUID;
 import java.util.Set;
 import java.util.Objects;
@@ -136,11 +137,19 @@ public class DietService extends BaseService<UUID, DietDay> {
         save(day);
     }
 
-    public void removeItem(DietDay day, DietMealItem item) {
-        day.getMeals().forEach(meal -> meal.getItems().removeIf(i -> i.getId().equals(item.getId())));
-        item.setDeleted(true);
-        dietMealItemRepository.save(item);
-        save(day);
+    public void removeItem(DietDay day, UUID itemId) {
+        activeItems(day).filter(item -> itemId.equals(item.getId())).findFirst()
+                .ifPresent(item -> markRemoved(List.of(item)));
+    }
+
+    public void clearItems(DietDay day) {
+        markRemoved(activeItems(day).toList());
+    }
+
+    private void markRemoved(List<DietMealItem> items) {
+        // Keep the meal association intact. Removing a child from this collection triggers orphan removal.
+        items.forEach(item -> item.setDeleted(true));
+        dietMealItemRepository.saveAll(items);
     }
 
     public void updateDayTargets(DietDay day, Integer targetKcal, Integer estimatedDailyKcal,
@@ -217,13 +226,15 @@ public class DietService extends BaseService<UUID, DietDay> {
         return days.weights(AuthService.getLoggedUserId(), from, to);
     }
 
-    private double total(DietDay day, ToDoubleFunction<DietMealItem> nutrient) {
+    private Stream<DietMealItem> activeItems(DietDay day) {
         return day.getMeals().stream()
                 .filter(meal -> !Boolean.TRUE.equals(meal.isDeleted()))
                 .flatMap(meal -> meal.getItems().stream())
-                .filter(item -> !Boolean.TRUE.equals(item.isDeleted()))
-                .mapToDouble(nutrient)
-                .sum();
+                .filter(item -> !Boolean.TRUE.equals(item.isDeleted()));
+    }
+
+    private double total(DietDay day, ToDoubleFunction<DietMealItem> nutrient) {
+        return activeItems(day).mapToDouble(nutrient).sum();
     }
 
     public double totalKcal(DietDay day) {

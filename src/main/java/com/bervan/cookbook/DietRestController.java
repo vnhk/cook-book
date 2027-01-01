@@ -258,16 +258,7 @@ public class DietRestController extends BaseOwnedController<DietDay, UUID> {
             return ResponseEntity.badRequest().body(toDayDto(day));
         }
 
-        // Remove all existing meals items
-        List<DietMealItem> itemsToRemove = new ArrayList<>();
-        DietDay finalDay = day;
-        day.getMeals().stream().forEach(m -> {
-            for (DietMealItem item : m.getItems()) {
-                itemsToRemove.add(item);
-            }
-        });
-        itemsToRemove.forEach(i -> removeMealItem(i.getId(), finalDay));
-
+        dietService.clearItems(day);
         day = dietService.getOrCreateDay(d); //refresh
 
         DietMeal.MealType[] types = DietMeal.MealType.values();
@@ -307,17 +298,8 @@ public class DietRestController extends BaseOwnedController<DietDay, UUID> {
                                                  @PathVariable UUID itemId) {
         LocalDate d = LocalDate.parse(date);
         DietDay day = dietService.getOrCreateDay(d);
-        removeMealItem(itemId, day);
+        dietService.removeItem(day, itemId);
         return ResponseEntity.ok(toDayDto(dietService.getOrCreateDay(d)));
-    }
-
-    private void removeMealItem(UUID itemId, DietDay day) {
-        day.getMeals().stream()
-                .filter(m -> Boolean.FALSE.equals(m.isDeleted()))
-                .flatMap(m -> m.getItems().stream())
-                .filter(i -> i.getId().equals(itemId) && Boolean.FALSE.equals(i.isDeleted()))
-                .findFirst()
-                .ifPresent(item -> dietService.removeItem(day, item));
     }
 
     @PostMapping("/day/{date}/meals/{mealType}/copy")
